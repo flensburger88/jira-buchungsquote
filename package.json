@@ -1,0 +1,21 @@
+{
+  "name": "jira-buchungsquote",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jira-Cloud-Dashboard-Gadgets (Forge): Buchungsquote Tempo vs. Timebutler",
+  "type": "commonjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test \"test/**/*.test.*js\"",
+    "preview": "node dev/make-fixtures.js && esbuild ui/gadget.js --bundle --alias:@forge/bridge=./dev/bridge-mock.js --outfile=dev/gadget.bundle.js"
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.1",
+    "@forge/kvs": "^2.1.3",
+    "@forge/resolver": "^2.0.2"
+  },
+  "devDependencies": {
+    "@forge/bridge": "^7.4.0",
+    "esbuild": "^0.28.2"
+  }
+}

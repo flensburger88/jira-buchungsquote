@@ -1,0 +1,343 @@
+import { view, invoke, router } from '@forge/bridge';
+import { renderReport, esc, fmtH, fmtDate } from './chart.js';
+import { parseDuration } from './duration.mjs';
+import { showBooking, moveRow } from './booking.js';
+
+const app = document.getElementById('app');
+const DEFAULT_CFG = { mode: 'last7', days: 14, weekends: 'all', colorBy: 'project', display: 'both' };
+
+let kind = 'hours';
+let cfg = DEFAULT_CFG;
+let siteUrl = '';
+let last = null; // { data, meta }
+let lastWidth = 0;
+
+// ---------- Konfiguration ----------
+
+function renderEdit() {
+  const chk = (name, val) => (String(cfg[name]) === val ? 'checked' : '');
+  const kindSpecific = kind === 'quota'
+    ? `<fieldset><legend>Darstellung</legend>
+        <label><input type="radio" name="display" value="bars" ${chk('display', 'bars')}> nur Balken</label>
+        <label><input type="radio" name="display" value="numbers" ${chk('display', 'numbers')}> nur Zahlen (Tabelle)</label>
+        <label><input type="radio" name="display" value="both" ${chk('display', 'both')}> beides</label>
+      </fieldset>`
+    : `<fieldset><legend>Farbe der Jira-Balken</legend>
+        <label><input type="radio" name="colorBy" value="project" ${chk('colorBy', 'project')}> je Jira-Projekt</label>
+        <label><input type="radio" name="colorBy" value="ticket" ${chk('colorBy', 'ticket')}> je Jira-Ticket</label>
+      </fieldset>`;
+  app.innerHTML = `
+    <form class="cfg" id="cfg">
+      <fieldset><legend>Zeitraum</legend>
+        <label><input type="radio" name="mode" value="last7" ${chk('mode', 'last7')}> Letzte 7 Tage</label>
+        <label><input type="radio" name="mode" value="week" ${chk('mode', 'week')}> Aktuelle Arbeitswoche (Mo–So)</label>
+        <label><input type="radio" name="mode" value="month" ${chk('mode', 'month')}> Aktueller Monat (bis heute)</label>
+        <label><input type="radio" name="mode" value="flex" ${chk('mode', 'flex')}> Flexibel: letzte
+          <input type="number" name="days" min="1" max="62" value="${esc(cfg.days)}" class="num"> Tage</label>
+      </fieldset>
+      <fieldset><legend>Wochenenden</legend>
+        <label><input type="radio" name="weekends" value="all" ${chk('weekends', 'all')}> anzeigen</label>
+        <label><input type="radio" name="weekends" value="skipEmpty" ${chk('weekends', 'skipEmpty')}> auslassen, wenn keine Zeiten gebucht</label>
+        <label><input type="radio" name="weekends" value="skip" ${chk('weekends', 'skip')}> immer auslassen (zählen nicht in die Summe)</label>
+      </fieldset>
+      ${kindSpecific}
+      <div><button class="primary" type="submit">Speichern</button> <button type="button" id="cancel">Abbrechen</button></div>
+      <p class="muted small">Schwellen (rote Linie, Überschreitung) und Cache-Dauer stellt ein Jira-Admin unter „Buchungsquote – Einstellungen“ ein.</p>
+    </form>`;
+  document.getElementById('cfg').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const out = {
+      mode: f.get('mode'),
+      days: Math.min(Math.max(Number(f.get('days')) || 14, 1), 62),
+      weekends: f.get('weekends'),
+    };
+    if (kind === 'quota') out.display = f.get('display'); else out.colorBy = f.get('colorBy');
+    view.submit(out);
+  });
+  document.getElementById('cancel').addEventListener('click', () => view.close());
+}
+
+// ---------- Anzeige ----------
+
+const width = () => Math.floor(app.clientWidth || document.body.clientWidth || 760);
+
+function draw() {
+  if (!last) return;
+  lastWidth = width();
+  app.innerHTML = `${renderReport(kind, last.data, cfg, last.meta, lastWidth)}<div id="editor"></div>`;
+  document.getElementById('refresh').addEventListener('click', () => load(true));
+  if (kind === 'hours') wireSegments();
+}
+
+async function load(force) {
+  const btn = document.getElementById('refresh');
+  if (btn) { btn.disabled = true; btn.textContent = 'Lade …'; }
+  let res;
+  try {
+    res = await invoke('getData', { mode: cfg.mode, days: cfg.days, weekends: cfg.weekends, force });
+  } catch (e) {
+    res = { ok: false, error: e.message || String(e) };
+  }
+  if (!res.ok) {
+    last = null;
+    app.innerHTML = `<div class="error">${esc(res.error)}</div><p><button id="refresh" type="button">Erneut versuchen</button></p>`;
+    document.getElementById('refresh').addEventListener('click', () => load(true));
+    return;
+  }
+  const t = new Date(res.cachedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  last = { data: res.data, meta: `Stand ${t}${res.fromCache ? ' (Cache)' : ''}` };
+  draw();
+}
+
+// ---------- Interaktion Stunden-Gadget ----------
+
+const tip = document.createElement('div');
+tip.id = 'tip';
+document.body.appendChild(tip);
+const menu = document.createElement('div');
+menu.id = 'ctxmenu';
+document.body.appendChild(menu);
+
+function segAt(el) {
+  const ref = el && el.getAttribute && el.getAttribute('data-seg');
+  if (!ref) return null;
+  const [i, j] = ref.split(':').map(Number);
+  const day = last.data.days[i];
+  return { day, seg: day.segments[j] };
+}
+
+function place(el, ev) {
+  const pad = 12;
+  el.style.left = '0px';
+  el.style.top = '0px';
+  const r = el.getBoundingClientRect();
+  let x = ev.clientX + pad;
+  let y = ev.clientY + pad;
+  if (x + r.width > window.innerWidth - 4) x = Math.max(4, ev.clientX - r.width - pad);
+  if (y + r.height > window.innerHeight - 4) y = Math.max(4, ev.clientY - r.height - pad);
+  el.style.left = `${x + window.scrollX}px`;
+  el.style.top = `${y + window.scrollY}px`;
+}
+
+const openable = (seg) => !String(seg.issueKey).startsWith('#');
+
+function openIssue(seg) {
+  if (!openable(seg)) return;
+  router.open(`${siteUrl}/browse/${encodeURIComponent(seg.issueKey)}`);
+}
+
+function showTip(hit, ev) {
+  const { day, seg } = hit;
+  const share = day.jiraHours > 0 ? Math.round((seg.hours / day.jiraHours) * 100) : 0;
+  const wl = (seg.worklogs || []).map((w) => `<li>${w.startTime ? `${esc(w.startTime)} · ` : ''}${fmtH(w.seconds / 3600)} h${w.description ? ` – ${esc(w.description)}` : ''}</li>`).join('');
+  tip.innerHTML = `<div class="tip-h"><b>${fmtH(seg.hours)} h</b> <span class="muted">(${share} % der Jira-Zeit am ${day.weekday} ${fmtDate(day.date)})</span></div>
+    <div class="tip-key">${esc(seg.issueKey)} ${esc(seg.issueSummary)}</div>
+    <div class="muted">${esc(seg.projectName)}</div>
+    ${wl ? `<ul>${wl}</ul>` : ''}
+    <div class="muted small">${openable(seg) ? 'Klick: Ticket in neuem Tab · ' : ''}Rechtsklick: Zeit anpassen</div>`;
+  tip.style.display = 'block';
+  place(tip, ev);
+}
+
+function hideTip() { tip.style.display = 'none'; }
+function hideMenu() { menu.style.display = 'none'; }
+
+/** Tag-Index eines Diagramm-Elements (Spalte, Timebutler-Balken oder Segment) */
+function dayIndexAt(el) {
+  if (!el || !el.getAttribute) return null;
+  const v = el.getAttribute('data-day') || el.getAttribute('data-tb') || (el.getAttribute('data-seg') || '').split(':')[0];
+  return v === '' || v == null ? null : Number(v);
+}
+
+// ---------- Verschiebe-Modus: Ziel-Tag im Diagramm wählen ----------
+let moveMode = null; // { sourceDate, onPick }
+
+const chartPick = {
+  start(opts) {
+    moveMode = opts;
+    const svg = app.querySelector('.chartwrap svg');
+    if (!svg) return;
+    svg.classList.add('move-mode');
+    const today = todayYmd();
+    svg.querySelectorAll('.dayhit').forEach((r) => {
+      const d = last.data.days[Number(r.getAttribute('data-day'))];
+      r.classList.toggle('source', d.date === opts.sourceDate);
+      r.classList.toggle('target', d.date !== opts.sourceDate && d.date <= today);
+    });
+    svg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  },
+  stop() {
+    moveMode = null;
+    const svg = app.querySelector('.chartwrap svg');
+    if (!svg) return;
+    svg.classList.remove('move-mode');
+    svg.querySelectorAll('.dayhit').forEach((r) => r.classList.remove('source', 'target', 'hover-target'));
+  },
+};
+
+/** Ticket an allen Tagen hervorheben (Segmente mit gleichem Ticket bzw. gleicher Legenden-Gruppe) */
+function focusSegments(svg, attr, value) {
+  svg.classList.toggle('focus', Boolean(value));
+  svg.querySelectorAll('.seg').forEach((n) => n.classList.toggle('same', Boolean(value) && n.getAttribute(attr) === value));
+}
+
+function wireSegments() {
+  const svg = app.querySelector('.chartwrap svg');
+  if (!svg) return;
+  svg.addEventListener('mousemove', (ev) => {
+    if (moveMode) {
+      const i = dayIndexAt(ev.target);
+      svg.querySelectorAll('.dayhit').forEach((r) => r.classList.toggle('hover-target', Number(r.getAttribute('data-day')) === i && r.classList.contains('target')));
+      const d = i == null ? null : last.data.days[i];
+      if (d && d.date !== moveMode.sourceDate && d.date <= todayYmd()) {
+        tip.innerHTML = `<b>Hierhin verschieben</b><div class="muted">${d.weekday} ${fmtDate(d.date)}</div>`;
+        tip.style.display = 'block';
+        place(tip, ev);
+      } else hideTip();
+      return;
+    }
+    const hit = segAt(ev.target);
+    if (hit && menu.style.display !== 'block') {
+      focusSegments(svg, 'data-issue', hit.seg.issueKey);
+      ev.target.classList.add('hover');
+      showTip(hit, ev);
+    } else {
+      focusSegments(svg, 'data-issue', null);
+      hideTip();
+    }
+    svg.querySelectorAll('.seg.hover').forEach((n) => { if (n !== ev.target) n.classList.remove('hover'); });
+  });
+  svg.addEventListener('mouseleave', () => {
+    hideTip();
+    focusSegments(svg, 'data-issue', null);
+    svg.querySelectorAll('.seg.hover').forEach((n) => n.classList.remove('hover'));
+    svg.querySelectorAll('.dayhit.hover-target').forEach((n) => n.classList.remove('hover-target'));
+  });
+  const dayAt = (el) => {
+    const i = dayIndexAt(el);
+    return i == null ? null : last.data.days[i];
+  };
+  svg.addEventListener('click', (ev) => {
+    if (moveMode) {
+      const d = dayAt(ev.target);
+      if (d && d.date !== moveMode.sourceDate && d.date <= todayYmd()) { hideTip(); moveMode.onPick(d.date); }
+      return;
+    }
+    const hit = segAt(ev.target);
+    if (hit) { openIssue(hit.seg); return; }
+    const day = dayAt(ev.target);
+    if (day) openBooking(day);
+  });
+  svg.addEventListener('contextmenu', (ev) => {
+    if (moveMode) return;
+    const hit = segAt(ev.target);
+    const day = hit ? hit.day : dayAt(ev.target);
+    if (!day) return;
+    ev.preventDefault();
+    hideTip();
+    menu.innerHTML = hit
+      ? `<div class="mh">${esc(hit.seg.issueKey)} · ${day.weekday} ${fmtDate(day.date)} · ${fmtH(hit.seg.hours)} h</div>
+        ${openable(hit.seg) ? '<button type="button" data-act="open">Ticket in neuem Tab öffnen</button>' : ''}
+        <button type="button" data-act="edit">Gebuchte Zeit anpassen / verschieben …</button>
+        <button type="button" data-act="book">Weitere Zeit an diesem Tag buchen …</button>`
+      : `<div class="mh">${day.weekday} ${fmtDate(day.date)}</div>
+        <button type="button" data-act="book">Zeit an diesem Tag buchen …</button>`;
+    menu.style.display = 'block';
+    place(menu, ev);
+    menu.onclick = (e) => {
+      const act = e.target.getAttribute('data-act');
+      hideMenu();
+      if (act === 'open') openIssue(hit.seg);
+      if (act === 'edit') showEditor(hit);
+      if (act === 'book') openBooking(day);
+    };
+  });
+  // Legende: Hover hebt die Gruppe im Diagramm hervor
+  app.querySelectorAll('.legend .item[data-key]').forEach((it) => {
+    it.addEventListener('mouseenter', () => focusSegments(svg, 'data-group', it.getAttribute('data-key')));
+    it.addEventListener('mouseleave', () => focusSegments(svg, 'data-group', null));
+  });
+  app.querySelectorAll('button.book').forEach((b) => b.addEventListener('click', () => {
+    const v = b.getAttribute('data-book');
+    openBooking(v === 'today' ? null : last.data.days[Number(v)]);
+  }));
+}
+
+function openBooking(day) {
+  hideTip();
+  showBooking(document.getElementById('editor'), day, todayYmd(), () => load(true));
+}
+
+function todayYmd() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+
+document.addEventListener('click', (ev) => { if (!menu.contains(ev.target)) hideMenu(); });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { hideMenu(); hideTip(); chartPick.stop(); closeEditor(); } });
+
+function closeEditor() {
+  chartPick.stop();
+  const ed = document.getElementById('editor');
+  if (ed) ed.innerHTML = '';
+}
+
+function showEditor({ day, seg }) {
+  const ed = document.getElementById('editor');
+  const rows = (seg.worklogs || []).map((w) => `
+    <tr data-id="${esc(w.id)}">
+      <td>${esc(w.startTime || '')}</td>
+      <td class="desc">${esc(w.description || '–')}</td>
+      <td><input class="dur" value="${fmtH(w.seconds / 3600)}" size="6" aria-label="Dauer"></td>
+      <td class="nowrap"><button type="button" class="primary save">Speichern</button> <button type="button" class="move">Verschieben …</button></td>
+      <td class="st"></td>
+    </tr>`).join('');
+  ed.innerHTML = `<div class="editor">
+    <div class="ed-h"><span><b>Gebuchte Zeit anpassen</b> – ${esc(seg.issueKey)} ${esc(seg.issueSummary)} · ${day.weekday} ${fmtDate(day.date)}</span>
+      <button type="button" class="close" aria-label="Schließen">×</button></div>
+    <table><thead><tr><th>Start</th><th>Beschreibung</th><th>Dauer (h:mm)</th><th></th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="muted small">Speichern ändert die Dauer der Tempo-Buchung (abrechenbare Zeit wird mitgeführt), Eingabe z. B. 1:30, 1,5 oder 90m. Verschieben ändert Datum und/oder Ticket; Beschreibung und Startzeit bleiben.</p>
+  </div>`;
+  ed.querySelector('.close').addEventListener('click', closeEditor);
+  ed.querySelectorAll('button.move').forEach((b) => b.addEventListener('click', () => {
+    const tr = b.closest('tr');
+    if (tr.nextElementSibling && tr.nextElementSibling.classList.contains('moverow')) return;
+    const wl = seg.worklogs.find((w) => String(w.id) === tr.getAttribute('data-id'));
+    // nur ein Verschiebe-Vorgang gleichzeitig
+    ed.querySelectorAll('.moverow').forEach((r) => r.remove());
+    moveRow(tr, { ...wl, date: day.date }, seg, todayYmd(), () => load(true), chartPick);
+  }));
+  ed.querySelectorAll('button.save').forEach((b) => b.addEventListener('click', async () => {
+    const tr = b.closest('tr');
+    const st = tr.querySelector('.st');
+    const seconds = parseDuration(tr.querySelector('.dur').value);
+    if (!seconds) { st.className = 'st err'; st.textContent = 'Ungültige Dauer'; return; }
+    b.disabled = true;
+    st.className = 'st';
+    st.textContent = 'Speichere …';
+    const r = await invoke('updateWorklog', { id: tr.getAttribute('data-id'), seconds });
+    b.disabled = false;
+    if (!r.ok) { st.className = 'st err'; st.textContent = r.error; return; }
+    st.className = 'st okc';
+    st.textContent = `Gespeichert (${fmtH(r.seconds / 3600)} h)`;
+    setTimeout(() => load(true), 700);
+  }));
+  ed.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ---------- Start ----------
+
+(async () => {
+  try { await view.theme.enable(); } catch (e) { /* ältere Hosts */ }
+  const ctx = await view.getContext();
+  kind = ctx.moduleKey === 'buchungsquote-quota' ? 'quota' : 'hours';
+  siteUrl = ctx.siteUrl || '';
+  cfg = { ...DEFAULT_CFG, ...((ctx.extension && ctx.extension.gadgetConfiguration) || {}) };
+  if (ctx.extension && ctx.extension.entryPoint === 'edit') { renderEdit(); return; }
+  await load(false);
+  let t;
+  new ResizeObserver(() => {
+    clearTimeout(t);
+    t = setTimeout(() => { if (last && Math.abs(width() - lastWidth) > 4) draw(); }, 150);
+  }).observe(document.body);
+})();

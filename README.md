@@ -1,0 +1,88 @@
+# Buchungsquote – Tempo vs. Timebutler (Jira-Forge-App)
+
+Zwei Jira-Cloud-Dashboard-Gadgets, die jedem Nutzer **nur seine eigenen** Arbeitszeiten zeigen:
+erfasste Zeit aus [Timebutler](https://timebutler.de) gegenüber den in Jira gebuchten Stunden aus
+[Tempo](https://www.tempo.io), mit Quote je Tag und Gesamtfaktor.
+
+- **Buchungsquote – Stunden**: Timebutler-Balken je Tag, davor die Jira-Buchungen gestapelt und
+  farbig je Projekt oder Ticket, rote Linie bei der unteren Schwelle (Standard 80 %).
+  - Tooltip je Abschnitt (Stunden, Ticket, einzelne Buchungen); dasselbe Ticket wird an allen Tagen hervorgehoben
+  - Klick öffnet das Ticket in einem neuen Tab, Rechtsklick: Zeit anpassen, verschieben, weitere Zeit buchen
+  - Verschieben per Klick auf den Ziel-Tag im Diagramm (mit Rückfrage)
+  - „Offene Zeit“ je Tag und Buchen-Dialog mit Vorschlägen aus der eigenen Jira-Aktivität des Tages
+- **Buchungsquote – Quote**: Quote je Tag als Balken, Tabelle oder beides; Tage unter der unteren
+  bzw. über der oberen Schwelle (Standard 120 %) sind hervorgehoben.
+- Zeiträume: letzte 7 Tage, aktuelle Woche, aktueller Monat, flexibel 1–62 Tage; Wochenenden
+  anzeigen / leere auslassen / immer auslassen.
+- Abwesenheiten aus Timebutler und Feiertage aus Tempo werden **datensparsam** angezeigt
+  (Urlaub, Frei, Feiertag; Krankheit und Unbekanntes nur als „Abwesend“; Dienstreise, Messe,
+  Fortbildung als Arbeitszeit-Hinweis). Kommentare und Attest-Angaben werden nie gelesen.
+
+## Sicherheit und Datenschutz
+
+- Die Jira-`accountId` kommt ausschließlich aus dem Forge-Kontext, nie aus Parametern des Browsers.
+  Wer das Gadget öffnet, sieht nur die eigenen Daten.
+- Buchen, Ändern und Verschieben geht nur für eigene Tempo-Buchungen und nur auf Tickets, auf denen
+  der Nutzer Zeit buchen darf (serverseitig geprüft).
+- Tempo-Token und Timebutler-API-Key liegen verschlüsselt im Forge-Speicher der App
+  (`kvs.setSecret`) und werden nie an den Browser zurückgegeben.
+- Die Einstellungsseite ist nur für Jira-Administratoren erreichbar.
+
+## Voraussetzungen
+
+- Jira Cloud mit Tempo Timesheets, Admin-Rechte zur App-Installation
+- Tempo-API-Token (Tempo → Einstellungen → API-Integration), Rechte zum Lesen und Schreiben von Worklogs
+- Timebutler-**Admin**-API-Key (API v1). Die Timebutler-API v2 liefert nur die eigenen Zeiten des Token-Inhabers
+  und reicht deshalb nicht.
+- Node.js 22, [Forge CLI](https://developer.atlassian.com/platform/forge/getting-started/) (`npm install -g @forge/cli`)
+
+## Installation
+
+```bash
+npm install
+npm test
+forge login                    # oder FORGE_EMAIL / FORGE_API_TOKEN setzen
+forge register                 # eigene App-ID erzeugen (überschreibt app.id im manifest.yml)
+npm run build
+forge deploy -e production
+forge install -e production --product jira --site <your-site>.atlassian.net
+```
+
+Danach in Jira unter **Einstellungen → Apps → „Buchungsquote – Einstellungen“** den Tempo-Token und den
+Timebutler-API-Key eintragen und „Verbindung testen“ klicken. Die Gadgets „Buchungsquote – Stunden“ und
+„Buchungsquote – Quote“ lassen sich dann auf jedes Dashboard setzen.
+
+Die Zuordnung Jira-Nutzer → Timebutler-Nutzer läuft automatisch über die E-Mail-Adresse, sonst über den
+Anzeigenamen. Abweichungen lassen sich auf der Einstellungsseite manuell zuordnen.
+
+## Entwicklung
+
+```bash
+npm test             # Unit-Tests (Berechnung, Zeiträume, Abwesenheiten, Vorschläge)
+npm run preview      # lokale Vorschau mit fiktiven Daten: dev/gadget.html über einen lokalen Webserver öffnen
+npm run build        # UI-Bundles nach static/*/ (mit Cache-Busting)
+forge tunnel         # Backend lokal gegen die installierte Dev-Umgebung
+```
+
+Optional lassen sich echte Daten lokal ohne Forge abrufen: `.env.example` nach `.env` kopieren und
+ausfüllen, dann `node dev/localdata.js last7` bzw. `node dev/suggest.js 2026-12-01`.
+`.env` und die erzeugten `dev/data-*.json` sind per `.gitignore` ausgeschlossen.
+
+### Aufbau
+
+| Pfad | Inhalt |
+|---|---|
+| `manifest.yml` | Forge-Module: 2 Dashboard-Gadgets, Admin-Seite, Resolver |
+| `src/index.js` | Resolver (Daten laden, Cache, Buchen/Ändern/Verschieben, Vorschläge, Admin) |
+| `src/lib/` | Tempo- und Timebutler-Clients, Berechnung, Abwesenheiten, Vorschlagslogik |
+| `ui/` | Custom UI (Vanilla JS, esbuild): Diagramme, Buchen-Dialog, Admin-Seite |
+| `static/` | gebaute UI-Ressourcen |
+| `dev/` | lokale Vorschau mit Bridge-Attrappe, fiktive Fixtures, Dev-Skripte |
+| `test/` | Unit-Tests (`node --test`) |
+
+### Vorschläge aus der Jira-Aktivität
+
+Tempo bietet seine eigenen Zeitvorschläge nicht über die öffentliche API an. Die App ermittelt deshalb
+per JQL `issue in updatedBy(<accountId>, <tag>, <tag+1>)` die eigenen Änderungen und Kommentare
+des Tages. Aktionen mit weniger als 30 Minuten Abstand bilden einen Arbeitsblock (Dauer + 10 min Nachlauf,
+mindestens 15 min). Die Differenz zur bereits gebuchten Zeit ergibt „nicht erfasst“, gerundet auf 5 Minuten.

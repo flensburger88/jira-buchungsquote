@@ -1,0 +1,2118 @@
+{
+ "days": [
+  {
+   "date": "2026-11-03",
+   "weekday": "Di",
+   "tbHours": 6.92,
+   "jiraHours": 4.5,
+   "quota": 65,
+   "status": "low",
+   "absence": null,
+   "gapLow": 1.03,
+   "gapFull": 2.42,
+   "segments": [
+    {
+     "issueKey": "DEV-117",
+     "issueSummary": "Export als CSV",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 7200,
+     "worklogs": [
+      {
+       "id": 1003,
+       "seconds": 7200,
+       "startTime": "10:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2
+    },
+    {
+     "issueKey": "OPS-12",
+     "issueSummary": "Backup-Monitoring einrichten",
+     "projectKey": "OPS",
+     "projectName": "Betrieb",
+     "seconds": 4500,
+     "worklogs": [
+      {
+       "id": 1002,
+       "seconds": 4500,
+       "startTime": "09:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.25
+    },
+    {
+     "issueKey": "ORG-8",
+     "issueSummary": "Schulung neue Kollegen",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 1800,
+     "worklogs": [
+      {
+       "id": 1000,
+       "seconds": 1800,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.5
+    },
+    {
+     "issueKey": "SUP-201",
+     "issueSummary": "Kundenanfrage: Fehler beim Import",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 1800,
+     "worklogs": [
+      {
+       "id": 1001,
+       "seconds": 1800,
+       "startTime": "08:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.5
+    },
+    {
+     "issueKey": "ORG-3",
+     "issueSummary": "Weekly",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 900,
+     "worklogs": [
+      {
+       "id": 1004,
+       "seconds": 900,
+       "startTime": "12:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.25
+    }
+   ]
+  },
+  {
+   "date": "2026-11-04",
+   "weekday": "Mi",
+   "tbHours": 8.75,
+   "jiraHours": 11.5,
+   "quota": 131,
+   "status": "high",
+   "absence": {
+    "label": "Fortbildung",
+    "kind": "work",
+    "half": false
+   },
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": [
+    {
+     "issueKey": "DEV-101",
+     "issueSummary": "Login-Seite überarbeiten",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 11700,
+     "worklogs": [
+      {
+       "id": 1006,
+       "seconds": 1800,
+       "startTime": "08:45",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1007,
+       "seconds": 900,
+       "startTime": "09:15",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1014,
+       "seconds": 7200,
+       "startTime": "15:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1016,
+       "seconds": 1800,
+       "startTime": "19:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 3.25
+    },
+    {
+     "issueKey": "SUP-201",
+     "issueSummary": "Kundenanfrage: Fehler beim Import",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 10800,
+     "worklogs": [
+      {
+       "id": 1008,
+       "seconds": 1800,
+       "startTime": "09:30",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1010,
+       "seconds": 1800,
+       "startTime": "11:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1015,
+       "seconds": 7200,
+       "startTime": "17:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 3
+    },
+    {
+     "issueKey": "DEV-130",
+     "issueSummary": "Refactoring Datenzugriff",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 7200,
+     "worklogs": [
+      {
+       "id": 1012,
+       "seconds": 7200,
+       "startTime": "12:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2
+    },
+    {
+     "issueKey": "SUP-207",
+     "issueSummary": "Rückfrage zur Abrechnung",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 6300,
+     "worklogs": [
+      {
+       "id": 1005,
+       "seconds": 2700,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1009,
+       "seconds": 3600,
+       "startTime": "10:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.75
+    },
+    {
+     "issueKey": "DEV-117",
+     "issueSummary": "Export als CSV",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 3600,
+     "worklogs": [
+      {
+       "id": 1013,
+       "seconds": 3600,
+       "startTime": "14:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1
+    },
+    {
+     "issueKey": "ORG-3",
+     "issueSummary": "Weekly",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 1800,
+     "worklogs": [
+      {
+       "id": 1011,
+       "seconds": 1800,
+       "startTime": "11:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.5
+    }
+   ]
+  },
+  {
+   "date": "2026-11-05",
+   "weekday": "Do",
+   "tbHours": 7,
+   "jiraHours": 9.5,
+   "quota": 136,
+   "status": "high",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": [
+    {
+     "issueKey": "DEV-117",
+     "issueSummary": "Export als CSV",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 9900,
+     "worklogs": [
+      {
+       "id": 1023,
+       "seconds": 7200,
+       "startTime": "14:45",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1024,
+       "seconds": 2700,
+       "startTime": "16:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2.75
+    },
+    {
+     "issueKey": "DEV-123",
+     "issueSummary": "Performance der Suche verbessern",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 6300,
+     "worklogs": [
+      {
+       "id": 1018,
+       "seconds": 1800,
+       "startTime": "09:30",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1019,
+       "seconds": 4500,
+       "startTime": "10:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.75
+    },
+    {
+     "issueKey": "DEV-101",
+     "issueSummary": "Login-Seite überarbeiten",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 6300,
+     "worklogs": [
+      {
+       "id": 1020,
+       "seconds": 6300,
+       "startTime": "11:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.75
+    },
+    {
+     "issueKey": "OPS-15",
+     "issueSummary": "Zertifikate erneuern",
+     "projectKey": "OPS",
+     "projectName": "Betrieb",
+     "seconds": 5400,
+     "worklogs": [
+      {
+       "id": 1017,
+       "seconds": 5400,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.5
+    },
+    {
+     "issueKey": "SUP-207",
+     "issueSummary": "Rückfrage zur Abrechnung",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 5400,
+     "worklogs": [
+      {
+       "id": 1021,
+       "seconds": 5400,
+       "startTime": "13:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.5
+    },
+    {
+     "issueKey": "OPS-12",
+     "issueSummary": "Backup-Monitoring einrichten",
+     "projectKey": "OPS",
+     "projectName": "Betrieb",
+     "seconds": 900,
+     "worklogs": [
+      {
+       "id": 1022,
+       "seconds": 900,
+       "startTime": "14:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.25
+    }
+   ]
+  },
+  {
+   "date": "2026-11-06",
+   "weekday": "Fr",
+   "tbHours": 8.75,
+   "jiraHours": 5.5,
+   "quota": 63,
+   "status": "low",
+   "absence": null,
+   "gapLow": 1.5,
+   "gapFull": 3.25,
+   "segments": [
+    {
+     "issueKey": "ORG-8",
+     "issueSummary": "Schulung neue Kollegen",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 7200,
+     "worklogs": [
+      {
+       "id": 1026,
+       "seconds": 7200,
+       "startTime": "09:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2
+    },
+    {
+     "issueKey": "ORG-3",
+     "issueSummary": "Weekly",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 6300,
+     "worklogs": [
+      {
+       "id": 1025,
+       "seconds": 6300,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.75
+    },
+    {
+     "issueKey": "SUP-207",
+     "issueSummary": "Rückfrage zur Abrechnung",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 3600,
+     "worklogs": [
+      {
+       "id": 1027,
+       "seconds": 3600,
+       "startTime": "11:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1
+    },
+    {
+     "issueKey": "DEV-123",
+     "issueSummary": "Performance der Suche verbessern",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 2700,
+     "worklogs": [
+      {
+       "id": 1028,
+       "seconds": 2700,
+       "startTime": "12:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.75
+    }
+   ]
+  },
+  {
+   "date": "2026-11-07",
+   "weekday": "Sa",
+   "tbHours": 0,
+   "jiraHours": 0,
+   "quota": null,
+   "status": "none",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": []
+  },
+  {
+   "date": "2026-11-08",
+   "weekday": "So",
+   "tbHours": 0,
+   "jiraHours": 0,
+   "quota": null,
+   "status": "none",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": []
+  },
+  {
+   "date": "2026-11-09",
+   "weekday": "Mo",
+   "tbHours": 7.08,
+   "jiraHours": 6.5,
+   "quota": 92,
+   "status": "ok",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0.58,
+   "segments": [
+    {
+     "issueKey": "SUP-207",
+     "issueSummary": "Rückfrage zur Abrechnung",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 6300,
+     "worklogs": [
+      {
+       "id": 1031,
+       "seconds": 2700,
+       "startTime": "10:30",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1032,
+       "seconds": 3600,
+       "startTime": "11:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.75
+    },
+    {
+     "issueKey": "ORG-8",
+     "issueSummary": "Schulung neue Kollegen",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 5400,
+     "worklogs": [
+      {
+       "id": 1034,
+       "seconds": 5400,
+       "startTime": "13:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.5
+    },
+    {
+     "issueKey": "ORG-3",
+     "issueSummary": "Weekly",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 4500,
+     "worklogs": [
+      {
+       "id": 1029,
+       "seconds": 4500,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.25
+    },
+    {
+     "issueKey": "DEV-130",
+     "issueSummary": "Refactoring Datenzugriff",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 4500,
+     "worklogs": [
+      {
+       "id": 1030,
+       "seconds": 4500,
+       "startTime": "09:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.25
+    },
+    {
+     "issueKey": "DEV-117",
+     "issueSummary": "Export als CSV",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 2700,
+     "worklogs": [
+      {
+       "id": 1033,
+       "seconds": 2700,
+       "startTime": "12:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.75
+    }
+   ]
+  },
+  {
+   "date": "2026-11-10",
+   "weekday": "Di",
+   "tbHours": 8.08,
+   "jiraHours": 10.5,
+   "quota": 130,
+   "status": "high",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": [
+    {
+     "issueKey": "SUP-207",
+     "issueSummary": "Rückfrage zur Abrechnung",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 10800,
+     "worklogs": [
+      {
+       "id": 1038,
+       "seconds": 7200,
+       "startTime": "10:15",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1043,
+       "seconds": 2700,
+       "startTime": "15:45",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1044,
+       "seconds": 900,
+       "startTime": "16:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 3
+    },
+    {
+     "issueKey": "OPS-12",
+     "issueSummary": "Backup-Monitoring einrichten",
+     "projectKey": "OPS",
+     "projectName": "Betrieb",
+     "seconds": 8100,
+     "worklogs": [
+      {
+       "id": 1037,
+       "seconds": 4500,
+       "startTime": "09:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1039,
+       "seconds": 1800,
+       "startTime": "12:15",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1040,
+       "seconds": 1800,
+       "startTime": "12:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2.25
+    },
+    {
+     "issueKey": "SUP-201",
+     "issueSummary": "Kundenanfrage: Fehler beim Import",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 6300,
+     "worklogs": [
+      {
+       "id": 1036,
+       "seconds": 1800,
+       "startTime": "08:30",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1041,
+       "seconds": 4500,
+       "startTime": "13:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.75
+    },
+    {
+     "issueKey": "DEV-123",
+     "issueSummary": "Performance der Suche verbessern",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 6300,
+     "worklogs": [
+      {
+       "id": 1045,
+       "seconds": 4500,
+       "startTime": "16:45",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1046,
+       "seconds": 1800,
+       "startTime": "18:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.75
+    },
+    {
+     "issueKey": "OPS-15",
+     "issueSummary": "Zertifikate erneuern",
+     "projectKey": "OPS",
+     "projectName": "Betrieb",
+     "seconds": 4500,
+     "worklogs": [
+      {
+       "id": 1042,
+       "seconds": 4500,
+       "startTime": "14:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.25
+    },
+    {
+     "issueKey": "ORG-8",
+     "issueSummary": "Schulung neue Kollegen",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 1800,
+     "worklogs": [
+      {
+       "id": 1035,
+       "seconds": 1800,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.5
+    }
+   ]
+  },
+  {
+   "date": "2026-11-11",
+   "weekday": "Mi",
+   "tbHours": 7.25,
+   "jiraHours": 5.75,
+   "quota": 79,
+   "status": "low",
+   "absence": null,
+   "gapLow": 0.05,
+   "gapFull": 1.5,
+   "segments": [
+    {
+     "issueKey": "ORG-3",
+     "issueSummary": "Weekly",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 7200,
+     "worklogs": [
+      {
+       "id": 1049,
+       "seconds": 7200,
+       "startTime": "10:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2
+    },
+    {
+     "issueKey": "DEV-101",
+     "issueSummary": "Login-Seite überarbeiten",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 6300,
+     "worklogs": [
+      {
+       "id": 1048,
+       "seconds": 6300,
+       "startTime": "09:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.75
+    },
+    {
+     "issueKey": "SUP-201",
+     "issueSummary": "Kundenanfrage: Fehler beim Import",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 3600,
+     "worklogs": [
+      {
+       "id": 1047,
+       "seconds": 3600,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1
+    },
+    {
+     "issueKey": "ORG-8",
+     "issueSummary": "Schulung neue Kollegen",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 3600,
+     "worklogs": [
+      {
+       "id": 1050,
+       "seconds": 3600,
+       "startTime": "12:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1
+    }
+   ]
+  },
+  {
+   "date": "2026-11-12",
+   "weekday": "Do",
+   "tbHours": 8.92,
+   "jiraHours": 5.5,
+   "quota": 62,
+   "status": "low",
+   "absence": null,
+   "gapLow": 1.63,
+   "gapFull": 3.42,
+   "segments": [
+    {
+     "issueKey": "SUP-207",
+     "issueSummary": "Rückfrage zur Abrechnung",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 11700,
+     "worklogs": [
+      {
+       "id": 1051,
+       "seconds": 4500,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1052,
+       "seconds": 7200,
+       "startTime": "09:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 3.25
+    },
+    {
+     "issueKey": "SUP-201",
+     "issueSummary": "Kundenanfrage: Fehler beim Import",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 4500,
+     "worklogs": [
+      {
+       "id": 1056,
+       "seconds": 4500,
+       "startTime": "12:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.25
+    },
+    {
+     "issueKey": "DEV-101",
+     "issueSummary": "Login-Seite überarbeiten",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 3600,
+     "worklogs": [
+      {
+       "id": 1053,
+       "seconds": 1800,
+       "startTime": "11:15",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1054,
+       "seconds": 900,
+       "startTime": "11:45",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1055,
+       "seconds": 900,
+       "startTime": "12:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1
+    }
+   ]
+  },
+  {
+   "date": "2026-11-13",
+   "weekday": "Fr",
+   "tbHours": 0,
+   "jiraHours": 0,
+   "quota": null,
+   "status": "absent",
+   "absence": {
+    "label": "Abwesend",
+    "kind": "absent",
+    "half": false
+   },
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": []
+  },
+  {
+   "date": "2026-11-14",
+   "weekday": "Sa",
+   "tbHours": 0,
+   "jiraHours": 0,
+   "quota": null,
+   "status": "none",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": []
+  },
+  {
+   "date": "2026-11-15",
+   "weekday": "So",
+   "tbHours": 0,
+   "jiraHours": 2,
+   "quota": null,
+   "status": "nobase",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": [
+    {
+     "issueKey": "DEV-123",
+     "issueSummary": "Performance der Suche verbessern",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 7200,
+     "worklogs": [
+      {
+       "id": 1057,
+       "seconds": 5400,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1058,
+       "seconds": 1800,
+       "startTime": "09:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2
+    }
+   ]
+  },
+  {
+   "date": "2026-11-16",
+   "weekday": "Mo",
+   "tbHours": 0,
+   "jiraHours": 0,
+   "quota": null,
+   "status": "absent",
+   "absence": {
+    "label": "Urlaub",
+    "kind": "absent",
+    "half": false
+   },
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": []
+  },
+  {
+   "date": "2026-11-17",
+   "weekday": "Di",
+   "tbHours": 0,
+   "jiraHours": 0,
+   "quota": null,
+   "status": "absent",
+   "absence": {
+    "label": "Urlaub",
+    "kind": "absent",
+    "half": false
+   },
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": []
+  },
+  {
+   "date": "2026-11-18",
+   "weekday": "Mi",
+   "tbHours": 9,
+   "jiraHours": 8.5,
+   "quota": 94,
+   "status": "ok",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0.5,
+   "segments": [
+    {
+     "issueKey": "ORG-3",
+     "issueSummary": "Weekly",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 7200,
+     "worklogs": [
+      {
+       "id": 1062,
+       "seconds": 7200,
+       "startTime": "11:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2
+    },
+    {
+     "issueKey": "DEV-117",
+     "issueSummary": "Export als CSV",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 7200,
+     "worklogs": [
+      {
+       "id": 1063,
+       "seconds": 7200,
+       "startTime": "13:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2
+    },
+    {
+     "issueKey": "SUP-201",
+     "issueSummary": "Kundenanfrage: Fehler beim Import",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 6300,
+     "worklogs": [
+      {
+       "id": 1059,
+       "seconds": 6300,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.75
+    },
+    {
+     "issueKey": "DEV-130",
+     "issueSummary": "Refactoring Datenzugriff",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 3600,
+     "worklogs": [
+      {
+       "id": 1060,
+       "seconds": 3600,
+       "startTime": "09:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1
+    },
+    {
+     "issueKey": "DEV-123",
+     "issueSummary": "Performance der Suche verbessern",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 3600,
+     "worklogs": [
+      {
+       "id": 1065,
+       "seconds": 3600,
+       "startTime": "15:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1
+    },
+    {
+     "issueKey": "DEV-101",
+     "issueSummary": "Login-Seite überarbeiten",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 1800,
+     "worklogs": [
+      {
+       "id": 1061,
+       "seconds": 1800,
+       "startTime": "10:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.5
+    },
+    {
+     "issueKey": "OPS-15",
+     "issueSummary": "Zertifikate erneuern",
+     "projectKey": "OPS",
+     "projectName": "Betrieb",
+     "seconds": 900,
+     "worklogs": [
+      {
+       "id": 1064,
+       "seconds": 900,
+       "startTime": "15:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.25
+    }
+   ]
+  },
+  {
+   "date": "2026-11-19",
+   "weekday": "Do",
+   "tbHours": 6.92,
+   "jiraHours": 4.5,
+   "quota": 65,
+   "status": "low",
+   "absence": null,
+   "gapLow": 1.03,
+   "gapFull": 2.42,
+   "segments": [
+    {
+     "issueKey": "DEV-123",
+     "issueSummary": "Performance der Suche verbessern",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 7200,
+     "worklogs": [
+      {
+       "id": 1066,
+       "seconds": 5400,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1072,
+       "seconds": 1800,
+       "startTime": "12:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2
+    },
+    {
+     "issueKey": "OPS-15",
+     "issueSummary": "Zertifikate erneuern",
+     "projectKey": "OPS",
+     "projectName": "Betrieb",
+     "seconds": 3600,
+     "worklogs": [
+      {
+       "id": 1067,
+       "seconds": 3600,
+       "startTime": "09:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1
+    },
+    {
+     "issueKey": "OPS-12",
+     "issueSummary": "Backup-Monitoring einrichten",
+     "projectKey": "OPS",
+     "projectName": "Betrieb",
+     "seconds": 3600,
+     "worklogs": [
+      {
+       "id": 1069,
+       "seconds": 2700,
+       "startTime": "10:45",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1071,
+       "seconds": 900,
+       "startTime": "11:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1
+    },
+    {
+     "issueKey": "ORG-8",
+     "issueSummary": "Schulung neue Kollegen",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 900,
+     "worklogs": [
+      {
+       "id": 1068,
+       "seconds": 900,
+       "startTime": "10:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.25
+    },
+    {
+     "issueKey": "DEV-101",
+     "issueSummary": "Login-Seite überarbeiten",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 900,
+     "worklogs": [
+      {
+       "id": 1070,
+       "seconds": 900,
+       "startTime": "11:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.25
+    }
+   ]
+  },
+  {
+   "date": "2026-11-20",
+   "weekday": "Fr",
+   "tbHours": 8.42,
+   "jiraHours": 10.25,
+   "quota": 122,
+   "status": "high",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": [
+    {
+     "issueKey": "OPS-12",
+     "issueSummary": "Backup-Monitoring einrichten",
+     "projectKey": "OPS",
+     "projectName": "Betrieb",
+     "seconds": 9900,
+     "worklogs": [
+      {
+       "id": 1073,
+       "seconds": 6300,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1077,
+       "seconds": 3600,
+       "startTime": "13:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2.75
+    },
+    {
+     "issueKey": "SUP-201",
+     "issueSummary": "Kundenanfrage: Fehler beim Import",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 9900,
+     "worklogs": [
+      {
+       "id": 1075,
+       "seconds": 4500,
+       "startTime": "11:30",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1079,
+       "seconds": 5400,
+       "startTime": "16:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2.75
+    },
+    {
+     "issueKey": "ORG-8",
+     "issueSummary": "Schulung neue Kollegen",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 6300,
+     "worklogs": [
+      {
+       "id": 1074,
+       "seconds": 6300,
+       "startTime": "09:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.75
+    },
+    {
+     "issueKey": "OPS-15",
+     "issueSummary": "Zertifikate erneuern",
+     "projectKey": "OPS",
+     "projectName": "Betrieb",
+     "seconds": 5400,
+     "worklogs": [
+      {
+       "id": 1078,
+       "seconds": 5400,
+       "startTime": "14:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.5
+    },
+    {
+     "issueKey": "DEV-130",
+     "issueSummary": "Refactoring Datenzugriff",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 3600,
+     "worklogs": [
+      {
+       "id": 1076,
+       "seconds": 3600,
+       "startTime": "12:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1
+    },
+    {
+     "issueKey": "SUP-207",
+     "issueSummary": "Rückfrage zur Abrechnung",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 1800,
+     "worklogs": [
+      {
+       "id": 1080,
+       "seconds": 1800,
+       "startTime": "17:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.5
+    }
+   ]
+  },
+  {
+   "date": "2026-11-21",
+   "weekday": "Sa",
+   "tbHours": 0,
+   "jiraHours": 0,
+   "quota": null,
+   "status": "none",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": []
+  },
+  {
+   "date": "2026-11-22",
+   "weekday": "So",
+   "tbHours": 0,
+   "jiraHours": 0,
+   "quota": null,
+   "status": "none",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": []
+  },
+  {
+   "date": "2026-11-23",
+   "weekday": "Mo",
+   "tbHours": 7.58,
+   "jiraHours": 7.5,
+   "quota": 99,
+   "status": "ok",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0.08,
+   "segments": [
+    {
+     "issueKey": "ORG-8",
+     "issueSummary": "Schulung neue Kollegen",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 13500,
+     "worklogs": [
+      {
+       "id": 1081,
+       "seconds": 7200,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1085,
+       "seconds": 6300,
+       "startTime": "13:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 3.75
+    },
+    {
+     "issueKey": "DEV-130",
+     "issueSummary": "Refactoring Datenzugriff",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 8100,
+     "worklogs": [
+      {
+       "id": 1082,
+       "seconds": 900,
+       "startTime": "10:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1083,
+       "seconds": 7200,
+       "startTime": "10:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2.25
+    },
+    {
+     "issueKey": "SUP-207",
+     "issueSummary": "Rückfrage zur Abrechnung",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 5400,
+     "worklogs": [
+      {
+       "id": 1084,
+       "seconds": 5400,
+       "startTime": "12:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.5
+    }
+   ]
+  },
+  {
+   "date": "2026-11-24",
+   "weekday": "Di",
+   "tbHours": 7,
+   "jiraHours": 5.5,
+   "quota": 79,
+   "status": "low",
+   "absence": null,
+   "gapLow": 0.1,
+   "gapFull": 1.5,
+   "segments": [
+    {
+     "issueKey": "ORG-8",
+     "issueSummary": "Schulung neue Kollegen",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 6300,
+     "worklogs": [
+      {
+       "id": 1087,
+       "seconds": 6300,
+       "startTime": "08:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.75
+    },
+    {
+     "issueKey": "SUP-201",
+     "issueSummary": "Kundenanfrage: Fehler beim Import",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 5400,
+     "worklogs": [
+      {
+       "id": 1088,
+       "seconds": 5400,
+       "startTime": "10:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.5
+    },
+    {
+     "issueKey": "OPS-15",
+     "issueSummary": "Zertifikate erneuern",
+     "projectKey": "OPS",
+     "projectName": "Betrieb",
+     "seconds": 3600,
+     "worklogs": [
+      {
+       "id": 1089,
+       "seconds": 3600,
+       "startTime": "11:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1
+    },
+    {
+     "issueKey": "ORG-3",
+     "issueSummary": "Weekly",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 3600,
+     "worklogs": [
+      {
+       "id": 1090,
+       "seconds": 3600,
+       "startTime": "12:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1
+    },
+    {
+     "issueKey": "SUP-207",
+     "issueSummary": "Rückfrage zur Abrechnung",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 900,
+     "worklogs": [
+      {
+       "id": 1086,
+       "seconds": 900,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.25
+    }
+   ]
+  },
+  {
+   "date": "2026-11-25",
+   "weekday": "Mi",
+   "tbHours": 8.67,
+   "jiraHours": 7,
+   "quota": 81,
+   "status": "ok",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 1.67,
+   "segments": [
+    {
+     "issueKey": "DEV-130",
+     "issueSummary": "Refactoring Datenzugriff",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 12600,
+     "worklogs": [
+      {
+       "id": 1092,
+       "seconds": 1800,
+       "startTime": "09:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1095,
+       "seconds": 5400,
+       "startTime": "11:45",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1097,
+       "seconds": 5400,
+       "startTime": "13:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 3.5
+    },
+    {
+     "issueKey": "ORG-3",
+     "issueSummary": "Weekly",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 7200,
+     "worklogs": [
+      {
+       "id": 1094,
+       "seconds": 6300,
+       "startTime": "10:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1096,
+       "seconds": 900,
+       "startTime": "13:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2
+    },
+    {
+     "issueKey": "SUP-201",
+     "issueSummary": "Kundenanfrage: Fehler beim Import",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 3600,
+     "worklogs": [
+      {
+       "id": 1091,
+       "seconds": 3600,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1
+    },
+    {
+     "issueKey": "OPS-15",
+     "issueSummary": "Zertifikate erneuern",
+     "projectKey": "OPS",
+     "projectName": "Betrieb",
+     "seconds": 1800,
+     "worklogs": [
+      {
+       "id": 1093,
+       "seconds": 1800,
+       "startTime": "09:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.5
+    }
+   ]
+  },
+  {
+   "date": "2026-11-26",
+   "weekday": "Do",
+   "tbHours": 6.5,
+   "jiraHours": 4.5,
+   "quota": 69,
+   "status": "low",
+   "absence": null,
+   "gapLow": 0.7,
+   "gapFull": 2,
+   "segments": [
+    {
+     "issueKey": "SUP-201",
+     "issueSummary": "Kundenanfrage: Fehler beim Import",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 7200,
+     "worklogs": [
+      {
+       "id": 1099,
+       "seconds": 7200,
+       "startTime": "08:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2
+    },
+    {
+     "issueKey": "ORG-8",
+     "issueSummary": "Schulung neue Kollegen",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 5400,
+     "worklogs": [
+      {
+       "id": 1101,
+       "seconds": 5400,
+       "startTime": "10:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.5
+    },
+    {
+     "issueKey": "DEV-117",
+     "issueSummary": "Export als CSV",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 2700,
+     "worklogs": [
+      {
+       "id": 1100,
+       "seconds": 1800,
+       "startTime": "10:15",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1102,
+       "seconds": 900,
+       "startTime": "12:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.75
+    },
+    {
+     "issueKey": "DEV-130",
+     "issueSummary": "Refactoring Datenzugriff",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 900,
+     "worklogs": [
+      {
+       "id": 1098,
+       "seconds": 900,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.25
+    }
+   ]
+  },
+  {
+   "date": "2026-11-27",
+   "weekday": "Fr",
+   "tbHours": 8.08,
+   "jiraHours": 5,
+   "quota": 62,
+   "status": "low",
+   "absence": null,
+   "gapLow": 1.47,
+   "gapFull": 3.08,
+   "segments": [
+    {
+     "issueKey": "DEV-130",
+     "issueSummary": "Refactoring Datenzugriff",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 5400,
+     "worklogs": [
+      {
+       "id": 1105,
+       "seconds": 5400,
+       "startTime": "09:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.5
+    },
+    {
+     "issueKey": "ORG-3",
+     "issueSummary": "Weekly",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 4500,
+     "worklogs": [
+      {
+       "id": 1103,
+       "seconds": 4500,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.25
+    },
+    {
+     "issueKey": "ORG-8",
+     "issueSummary": "Schulung neue Kollegen",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 4500,
+     "worklogs": [
+      {
+       "id": 1106,
+       "seconds": 4500,
+       "startTime": "11:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.25
+    },
+    {
+     "issueKey": "SUP-207",
+     "issueSummary": "Rückfrage zur Abrechnung",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 1800,
+     "worklogs": [
+      {
+       "id": 1104,
+       "seconds": 1800,
+       "startTime": "09:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.5
+    },
+    {
+     "issueKey": "OPS-15",
+     "issueSummary": "Zertifikate erneuern",
+     "projectKey": "OPS",
+     "projectName": "Betrieb",
+     "seconds": 1800,
+     "worklogs": [
+      {
+       "id": 1107,
+       "seconds": 1800,
+       "startTime": "12:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.5
+    }
+   ]
+  },
+  {
+   "date": "2026-11-28",
+   "weekday": "Sa",
+   "tbHours": 0,
+   "jiraHours": 0,
+   "quota": null,
+   "status": "none",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": []
+  },
+  {
+   "date": "2026-11-29",
+   "weekday": "So",
+   "tbHours": 0,
+   "jiraHours": 0,
+   "quota": null,
+   "status": "none",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": []
+  },
+  {
+   "date": "2026-11-30",
+   "weekday": "Mo",
+   "tbHours": 8,
+   "jiraHours": 5.5,
+   "quota": 69,
+   "status": "low",
+   "absence": null,
+   "gapLow": 0.9,
+   "gapFull": 2.5,
+   "segments": [
+    {
+     "issueKey": "DEV-123",
+     "issueSummary": "Performance der Suche verbessern",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 6300,
+     "worklogs": [
+      {
+       "id": 1109,
+       "seconds": 4500,
+       "startTime": "09:15",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1110,
+       "seconds": 1800,
+       "startTime": "10:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.75
+    },
+    {
+     "issueKey": "SUP-201",
+     "issueSummary": "Kundenanfrage: Fehler beim Import",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 6300,
+     "worklogs": [
+      {
+       "id": 1111,
+       "seconds": 5400,
+       "startTime": "11:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1114,
+       "seconds": 900,
+       "startTime": "13:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.75
+    },
+    {
+     "issueKey": "DEV-101",
+     "issueSummary": "Login-Seite überarbeiten",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 4500,
+     "worklogs": [
+      {
+       "id": 1108,
+       "seconds": 4500,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.25
+    },
+    {
+     "issueKey": "ORG-3",
+     "issueSummary": "Weekly",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 1800,
+     "worklogs": [
+      {
+       "id": 1112,
+       "seconds": 1800,
+       "startTime": "12:30",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.5
+    },
+    {
+     "issueKey": "ORG-8",
+     "issueSummary": "Schulung neue Kollegen",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 900,
+     "worklogs": [
+      {
+       "id": 1113,
+       "seconds": 900,
+       "startTime": "13:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.25
+    }
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "weekday": "Di",
+   "tbHours": 8.5,
+   "jiraHours": 9.5,
+   "quota": 112,
+   "status": "ok",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 0,
+   "segments": [
+    {
+     "issueKey": "ORG-3",
+     "issueSummary": "Weekly",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 12600,
+     "worklogs": [
+      {
+       "id": 1115,
+       "seconds": 900,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1117,
+       "seconds": 3600,
+       "startTime": "09:30",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1118,
+       "seconds": 6300,
+       "startTime": "10:30",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1120,
+       "seconds": 1800,
+       "startTime": "14:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 3.5
+    },
+    {
+     "issueKey": "SUP-207",
+     "issueSummary": "Rückfrage zur Abrechnung",
+     "projectKey": "SUP",
+     "projectName": "Support",
+     "seconds": 9000,
+     "worklogs": [
+      {
+       "id": 1119,
+       "seconds": 7200,
+       "startTime": "12:15",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1121,
+       "seconds": 1800,
+       "startTime": "14:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2.5
+    },
+    {
+     "issueKey": "DEV-117",
+     "issueSummary": "Export als CSV",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 7200,
+     "worklogs": [
+      {
+       "id": 1122,
+       "seconds": 7200,
+       "startTime": "15:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2
+    },
+    {
+     "issueKey": "ORG-8",
+     "issueSummary": "Schulung neue Kollegen",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 5400,
+     "worklogs": [
+      {
+       "id": 1116,
+       "seconds": 4500,
+       "startTime": "08:15",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1123,
+       "seconds": 900,
+       "startTime": "17:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.5
+    }
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "weekday": "Mi",
+   "tbHours": 6.67,
+   "jiraHours": 5.5,
+   "quota": 83,
+   "status": "ok",
+   "absence": null,
+   "gapLow": 0,
+   "gapFull": 1.17,
+   "segments": [
+    {
+     "issueKey": "ORG-8",
+     "issueSummary": "Schulung neue Kollegen",
+     "projectKey": "ORG",
+     "projectName": "Organisation",
+     "seconds": 9000,
+     "worklogs": [
+      {
+       "id": 1124,
+       "seconds": 6300,
+       "startTime": "08:00",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1125,
+       "seconds": 2700,
+       "startTime": "09:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 2.5
+    },
+    {
+     "issueKey": "OPS-12",
+     "issueSummary": "Backup-Monitoring einrichten",
+     "projectKey": "OPS",
+     "projectName": "Betrieb",
+     "seconds": 6300,
+     "worklogs": [
+      {
+       "id": 1127,
+       "seconds": 4500,
+       "startTime": "10:45",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1129,
+       "seconds": 1800,
+       "startTime": "12:45",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1.75
+    },
+    {
+     "issueKey": "DEV-117",
+     "issueSummary": "Export als CSV",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 3600,
+     "worklogs": [
+      {
+       "id": 1126,
+       "seconds": 900,
+       "startTime": "10:30",
+       "description": "Beispielbuchung"
+      },
+      {
+       "id": 1128,
+       "seconds": 2700,
+       "startTime": "12:00",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 1
+    },
+    {
+     "issueKey": "DEV-101",
+     "issueSummary": "Login-Seite überarbeiten",
+     "projectKey": "DEV",
+     "projectName": "Entwicklung",
+     "seconds": 900,
+     "worklogs": [
+      {
+       "id": 1130,
+       "seconds": 900,
+       "startTime": "13:15",
+       "description": "Beispielbuchung"
+      }
+     ],
+     "hours": 0.25
+    }
+   ]
+  }
+ ],
+ "totals": {
+  "tbHours": 148.08,
+  "jiraHours": 134.5,
+  "quota": 91
+ },
+ "thresholds": {
+  "low": 80,
+  "high": 120
+ },
+ "mode": "flex",
+ "flexDays": 30,
+ "weekends": "all"
+}
