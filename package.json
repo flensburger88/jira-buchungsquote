@@ -17,5 +17,22 @@
   "devDependencies": {
     "@forge/bridge": "^7.4.0",
     "esbuild": "^0.28.2"
+  },
+  "license": "MIT",
+  "author": "flensburger88",
+  "keywords": [
+    "jira",
+    "jira-cloud",
+    "atlassian-forge",
+    "forge",
+    "tempo",
+    "tempo-timesheets",
+    "timebutler",
+    "time-tracking",
+    "dashboard-gadget"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/flensburger88/jira-buchungsquote.git"
   }
 }

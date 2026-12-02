@@ -1,0 +1,38 @@
+name: Release
+
+# Ein gepushter Tag v* baut die App, testet sie und hängt das fertige Paket an einen GitHub-Release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      - name: Paket schnüren
+        run: |
+          NAME="buchungsquote-${GITHUB_REF_NAME}"
+          mkdir -p "dist/$NAME"
+          cp -r manifest.yml package.json package-lock.json README.md LICENSE src static "dist/$NAME/"
+          (cd dist && zip -qr "$NAME.zip" "$NAME")
+          ls -l dist
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "dist/buchungsquote-${GITHUB_REF_NAME}.zip" \
+            --title "Buchungsquote $GITHUB_REF_NAME" \
+            --generate-notes

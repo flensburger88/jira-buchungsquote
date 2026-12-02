@@ -1,5 +1,13 @@
 # Buchungsquote – Tempo vs. Timebutler (Jira-Forge-App)
 
+[![CI](https://github.com/flensburger88/jira-buchungsquote/actions/workflows/ci.yml/badge.svg)](https://github.com/flensburger88/jira-buchungsquote/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+> **English summary:** Atlassian Forge app for **Jira Cloud** with two dashboard gadgets that compare each
+> user's own working time recorded in **Timebutler** with the hours logged in Jira via **Tempo Timesheets**
+> (daily booking ratio, thresholds, gap list, booking/moving own worklogs, suggestions from Jira activity).
+> UI and docs are in German.
+
 Zwei Jira-Cloud-Dashboard-Gadgets, die jedem Nutzer **nur seine eigenen** Arbeitszeiten zeigen:
 erfasste Zeit aus [Timebutler](https://timebutler.de) gegenüber den in Jira gebuchten Stunden aus
 [Tempo](https://www.tempo.io), mit Quote je Tag und Gesamtfaktor.
@@ -55,6 +63,21 @@ Timebutler-API-Key eintragen und „Verbindung testen“ klicken. Die Gadgets �
 Die Zuordnung Jira-Nutzer → Timebutler-Nutzer läuft automatisch über die E-Mail-Adresse, sonst über den
 Anzeigenamen. Abweichungen lassen sich auf der Einstellungsseite manuell zuordnen.
 
+## Release-Paket
+
+Jeder Release auf GitHub enthält `buchungsquote-<version>.zip`: die fertig gebaute App (Manifest, Backend,
+gebaute UI) zum direkten Deployen ohne eigenen Build:
+
+```bash
+unzip buchungsquote-v1.0.0.zip -d buchungsquote && cd buchungsquote
+npm ci --omit=dev
+forge register        # eigene App-ID
+forge deploy -e production && forge install -e production --product jira --site <your-site>.atlassian.net
+```
+
+Releases entstehen automatisch per GitHub Actions, sobald ein Tag `v*` gepusht wird
+(`git tag v1.0.1 && git push origin v1.0.1`). Bei jedem Push und Pull Request laufen Tests und Build (CI).
+
 ## Entwicklung
 
 ```bash
@@ -86,3 +109,7 @@ Tempo bietet seine eigenen Zeitvorschläge nicht über die öffentliche API an. 
 per JQL `issue in updatedBy(<accountId>, <tag>, <tag+1>)` die eigenen Änderungen und Kommentare
 des Tages. Aktionen mit weniger als 30 Minuten Abstand bilden einen Arbeitsblock (Dauer + 10 min Nachlauf,
 mindestens 15 min). Die Differenz zur bereits gebuchten Zeit ergibt „nicht erfasst“, gerundet auf 5 Minuten.
+
+## Lizenz
+
+[MIT](LICENSE) © flensburger88. Privates Projekt, nicht mit Atlassian, Tempo oder Timebutler verbunden.
