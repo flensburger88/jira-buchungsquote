@@ -18,6 +18,15 @@ modules:
         function: gadget-resolver
       edit:
         resource: gadget
+    - key: buchungsquote-year
+      title: Buchungsquote – Jahresauswertung
+      description: Arbeitszeit (Timebutler) gegen Jira-Stunden in Tickets eines JQL-Kriteriums, z. B. bezahlte Kundentickets – je Monat oder Quartal über ein Jahr. Muss von einem Jira-Admin freigeschaltet werden.
+      thumbnail: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: gadget
+      resolver:
+        function: gadget-resolver
+      edit:
+        resource: gadget
   jira:adminPage:
     - key: buchungsquote-admin
       title: Buchungsquote – Einstellungen

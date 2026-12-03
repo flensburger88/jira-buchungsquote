@@ -322,9 +322,9 @@ export function gapChips(data, activeDate) {
     title="${fmtStep(d.gapFull * 3600)} fehlen bis 100 %${d.gapLow >= 5 / 60 ? `, ${fmtStep(d.gapLow * 3600)} bis ${th.low} %` : ''}">${d.weekday} ${fmtDate(d.date)} · <b>${fmtStep(d.gapFull * 3600)}</b></button>`).join('')}</div>`;
 }
 
-const NAV_W = 26; // Breite je Blätter-Pfeil links/rechts neben dem Diagramm
+export const NAV_W = 26; // Breite je Blätter-Pfeil links/rechts neben dem Diagramm
 
-function navButton(dir, data, loading) {
+export function navButton(dir, data, loading) {
   const back = dir === 'prev';
   const disabled = loading || (!back && !data.offset);
   const title = back ? 'Früherer Zeitraum (←)' : data.offset ? 'Späterer Zeitraum (→)' : 'Aktueller Zeitraum';

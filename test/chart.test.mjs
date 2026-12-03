@@ -49,3 +49,18 @@ test('renderReport: Pfeile, „weiter“ im aktuellen Zeitraum gesperrt', () => 
   assert.match(h2, /data-nav="next"(?![^>]*disabled)/);
   assert.match(h2, /id="navtoday"/);
 });
+
+import { renderYear, yearPeriodLabel } from '../ui/year.js';
+
+test('Jahresauswertung: Darstellung und Zeitraum-Beschriftung', () => {
+  const data = { mode: 'rolling', group: 'month', offset: 0, from: '2025-12-04', to: '2026-12-03', criterion: { id: 'c1', label: 'Kunde & Co' },
+    buckets: [{ key: '2025-12', label: 'Dez 25', from: '2025-12-04', to: '2025-12-31', partial: true, tbHours: 100, jiraHours: 90, critHours: 50, critShare: 50, jiraShare: 90, critOfJira: 56 }],
+    totals: { tbHours: 100, jiraHours: 90, critHours: 50, critShare: 50, jiraShare: 90, critOfJira: 56 } };
+  const h = renderYear(data, { display: 'both' }, 'Stand', 700);
+  assert.match(h, /50 %<\/b> der Arbeitszeit in „Kunde &amp; Co“/);
+  assert.match(h, /data-nav="next"[^>]*disabled/);
+  assert.match(h, /Dez 25\*/);
+  assert.strictEqual(yearPeriodLabel(data), 'letzte 365 Tage');
+  assert.strictEqual(yearPeriodLabel({ ...data, mode: 'calendar', offset: 1, from: '2025-01-01' }), 'Kalenderjahr 2025');
+  assert.strictEqual(yearPeriodLabel({ ...data, offset: 1, from: '2024-12-04', to: '2025-12-03' }), '04.12.2024–03.12.2025');
+});

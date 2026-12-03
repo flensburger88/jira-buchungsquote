@@ -19,6 +19,10 @@ erfasste Zeit aus [Timebutler](https://timebutler.de) gegenüber den in Jira geb
   - Klick öffnet das Ticket in einem neuen Tab, Rechtsklick: Zeit anpassen, verschieben, weitere Zeit buchen
   - Verschieben per Klick auf den Ziel-Tag im Diagramm (mit Rückfrage)
   - „Offene Zeit“ je Tag und Buchen-Dialog mit Vorschlägen aus der eigenen Jira-Aktivität des Tages
+- **Buchungsquote – Jahresauswertung** (muss ein Admin freischalten): eigene Arbeitszeit aus Timebutler gegen
+  die Jira-Stunden in Tickets, die ein vom Admin definiertes JQL-Kriterium erfüllen (z. B. bezahlte
+  Kundentickets), je Monat oder Quartal; Zeitraum letzte 365 Tage oder laufendes Kalenderjahr, mit Blättern
+  in frühere Jahre. Kopfzahl: Anteil des Kriteriums an der Arbeitszeit.
 - **Buchungsquote – Quote**: Quote je Tag als Balken, Tabelle oder beides; Tage unter der unteren
   bzw. über der oberen Schwelle (Standard 120 %) sind hervorgehoben.
 - Zeiträume: letzte 7 Tage, aktuelle Woche, aktueller Monat, flexibel 1–62 Tage; Wochenenden
@@ -76,6 +80,11 @@ Jira-Balken zusätzlich zu Projekt und Ticket aufteilen dürfen – je Dimension
 
 Voreingestellt sind „Abrechenbarkeit“ (Tempo) und „Ticket-Status“. Buchungen ohne Wert erscheinen grau als
 „ohne …“. Wird eine Dimension entfernt, zeigen Gadgets, die sie nutzen, wieder nach Projekt.
+
+Unter **„Jahresauswertung“** schaltet ein Admin das gleichnamige Gadget frei und legt ein oder mehrere
+JQL-Kriterien an (Bezeichnung + JQL, „JQL prüfen“ zeigt die ungefähre Trefferzahl). Nutzer wählen das
+Kriterium in der Gadget-Konfiguration. Gezählt werden nur die eigenen Buchungen; die JQL entscheidet nur,
+welche der eigenen gebuchten Tickets dazuzählen.
 
 Die Zuordnung Jira-Nutzer → Timebutler-Nutzer läuft automatisch über die E-Mail-Adresse, sonst über den
 Anzeigenamen. Abweichungen lassen sich auf der Einstellungsseite manuell zuordnen.

@@ -2,6 +2,7 @@ import { view, invoke, router } from '@forge/bridge';
 import { renderReport, chartHtml, esc, fmtH, fmtDate, gapChips, gapDays, groupingOptions, normColorBy } from './chart.js';
 import { parseDuration } from './duration.mjs';
 import { showBooking, moveRow } from './booking.js';
+import { renderYear, yearChartHtml } from './year.js';
 
 const app = document.getElementById('app');
 const DEFAULT_CFG = { mode: 'last7', days: 14, weekends: 'all', colorBy: 'project', display: 'both', hideLegend: false };
@@ -16,7 +17,47 @@ let loadSeq = 0; // nur die Antwort der letzten Anfrage zählt (schnelles Klicke
 
 // ---------- Konfiguration ----------
 
+/** Konfiguration der Jahresauswertung */
+async function renderYearEdit() {
+  let yc = { enabled: false, criteria: [] };
+  try {
+    const r = await invoke('getYearConfig');
+    if (r.ok) yc = r;
+  } catch (e) { /* Hinweis unten */ }
+  const chk = (name, val, def) => ((cfg[name] || def) === val ? 'checked' : '');
+  const critOpts = yc.criteria.map((c) => `<option value="${esc(c.id)}" ${cfg.criterion === c.id ? 'selected' : ''}>${esc(c.label)}</option>`).join('');
+  app.innerHTML = `
+    <form class="cfg" id="cfg">
+      ${yc.enabled ? '' : '<div class="error">Die Jahresauswertung ist noch nicht freigeschaltet. Ein Jira-Admin aktiviert sie unter „Buchungsquote – Einstellungen“.</div>'}
+      <fieldset><legend>Kriterium (JQL)</legend>
+        ${critOpts ? `<select name="criterion">${critOpts}</select>` : '<p class="muted">Noch kein Kriterium definiert – ein Jira-Admin legt es in den App-Einstellungen an.</p>'}
+        <p class="muted small">Gezählt werden deine Jira-Stunden in Tickets, die das Kriterium erfüllen, im Verhältnis zu deiner Arbeitszeit in Timebutler.</p>
+      </fieldset>
+      <fieldset><legend>Zeitraum</legend>
+        <label><input type="radio" name="mode" value="rolling" ${chk('mode', 'rolling', 'rolling')}> Letzte 365 Tage (ab heute)</label>
+        <label><input type="radio" name="mode" value="calendar" ${chk('mode', 'calendar', 'rolling')}> Laufendes Kalenderjahr</label>
+      </fieldset>
+      <fieldset><legend>Gruppierung</legend>
+        <label><input type="radio" name="group" value="month" ${chk('group', 'month', 'month')}> je Monat</label>
+        <label><input type="radio" name="group" value="quarter" ${chk('group', 'quarter', 'month')}> je Quartal</label>
+      </fieldset>
+      <fieldset><legend>Darstellung</legend>
+        <label><input type="radio" name="display" value="bars" ${chk('display', 'bars', 'both')}> nur Balken</label>
+        <label><input type="radio" name="display" value="numbers" ${chk('display', 'numbers', 'both')}> nur Zahlen (Tabelle)</label>
+        <label><input type="radio" name="display" value="both" ${chk('display', 'both', 'both')}> beides</label>
+      </fieldset>
+      <div><button class="primary" type="submit">Speichern</button> <button type="button" id="cancel">Abbrechen</button></div>
+    </form>`;
+  document.getElementById('cfg').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    view.submit({ mode: f.get('mode'), group: f.get('group'), display: f.get('display'), criterion: f.get('criterion') || cfg.criterion || '' });
+  });
+  document.getElementById('cancel').addEventListener('click', () => view.close());
+}
+
 async function renderEdit() {
+  if (kind === 'year') { await renderYearEdit(); return; }
   // freigegebene Gruppierungen holen; schlägt das fehl, bleibt die gespeicherte Wahl wählbar
   let dims = [];
   try {
@@ -80,7 +121,9 @@ function draw() {
   if (!last) return;
   lastWidth = width();
   releaseOverlay();
-  app.innerHTML = `${renderReport(kind, last.data, cfg, last.meta, lastWidth)}<div id="editor"></div>`;
+  app.innerHTML = kind === 'year'
+    ? renderYear(last.data, cfg, last.meta, lastWidth)
+    : `${renderReport(kind, last.data, cfg, last.meta, lastWidth)}<div id="editor"></div>`;
   document.getElementById('refresh').addEventListener('click', () => load(true));
   wireNav();
   if (kind === 'hours') {
@@ -119,7 +162,7 @@ function redrawChart() {
   const box = app.querySelector('.chartbox');
   if (!box) { draw(); return; }
   lastWidth = width();
-  box.innerHTML = chartHtml(kind, last.data, cfg, lastWidth);
+  box.innerHTML = kind === 'year' ? yearChartHtml(last.data, lastWidth) : chartHtml(kind, last.data, cfg, lastWidth);
   if (kind === 'hours') {
     wireChart();
     if (moveMode) chartPick.start(moveMode); // Ziel-Tag-Auswahl am neuen SVG fortsetzen
@@ -127,7 +170,7 @@ function redrawChart() {
 }
 
 function setOffset(n) {
-  const next = Math.min(Math.max(n, 0), 104);
+  const next = Math.min(Math.max(n, 0), kind === 'year' ? 10 : 104);
   if (next === offset) return;
   offset = next;
   closeEditor();
@@ -147,7 +190,9 @@ async function load(force) {
   if (btn) { btn.disabled = true; btn.textContent = 'Lade …'; }
   let res;
   try {
-    res = await invoke('getData', { mode: cfg.mode, days: cfg.days, weekends: cfg.weekends, offset, force });
+    res = kind === 'year'
+      ? await invoke('getYearData', { mode: cfg.mode, group: cfg.group, criterion: cfg.criterion, offset, force })
+      : await invoke('getData', { mode: cfg.mode, days: cfg.days, weekends: cfg.weekends, offset, force });
   } catch (e) {
     res = { ok: false, error: e.message || String(e) };
   }
@@ -485,9 +530,12 @@ function showEditor({ day, seg }) {
 (async () => {
   try { await view.theme.enable(); } catch (e) { /* ältere Hosts */ }
   const ctx = await view.getContext();
-  kind = ctx.moduleKey === 'buchungsquote-quota' ? 'quota' : 'hours';
+  kind = { 'buchungsquote-quota': 'quota', 'buchungsquote-year': 'year' }[ctx.moduleKey] || 'hours';
   siteUrl = ctx.siteUrl || '';
-  cfg = { ...DEFAULT_CFG, ...((ctx.extension && ctx.extension.gadgetConfiguration) || {}) };
+  const saved = (ctx.extension && ctx.extension.gadgetConfiguration) || {};
+  // Jahresauswertung hat eigene Vorgaben (Zeitraum rolling, je Monat)
+  cfg = kind === 'year' ? { mode: 'rolling', group: 'month', display: 'both', criterion: '', ...saved } : { ...DEFAULT_CFG, ...saved };
+  if (kind === 'year' && cfg.mode !== 'calendar') cfg.mode = 'rolling';
   if (ctx.extension && ctx.extension.entryPoint === 'edit') { renderEdit(); return; }
   await load(false);
   let t;

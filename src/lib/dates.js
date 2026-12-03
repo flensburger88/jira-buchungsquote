@@ -78,4 +78,44 @@ function dmyToYmd(dmy) {
   return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
 }
 
-module.exports = { berlinToday, addDays, weekday, dayRange, dmyToYmd, isWeekend, MAX_OFFSET };
+// ---------- Jahresauswertung ----------
+
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const MAX_YEAR_OFFSET = 10;
+
+/**
+ * Zeitraum der Jahresauswertung.
+ * mode "rolling":  heute und 364 Tage davor; offset n = n·365 Tage früher
+ * mode "calendar": 01.01. bis heute; offset n = komplettes Kalenderjahr n Jahre zurück
+ */
+function yearRange(mode, today, offset = 0) {
+  const off = Math.min(Math.max(Math.round(Number(offset)) || 0, 0), MAX_YEAR_OFFSET);
+  if (mode === 'calendar') {
+    const y = Number(today.slice(0, 4)) - off;
+    return { from: `${y}-01-01`, to: off === 0 ? today : `${y}-12-31` };
+  }
+  const to = addDays(today, -365 * off);
+  return { from: addDays(to, -364), to };
+}
+
+/** Monats- bzw. Quartals-Abschnitte von from bis to (Rand-Abschnitte ggf. angeschnitten) */
+function periodBuckets(from, to, group = 'month') {
+  const out = [];
+  let y = Number(from.slice(0, 4));
+  let m = Number(from.slice(5, 7)) - 1;
+  if (group === 'quarter') m -= m % 3;
+  const step = group === 'quarter' ? 3 : 1;
+  for (let guard = 0; guard < 40; guard++) {
+    const start = `${y}-${String(m + 1).padStart(2, '0')}-01`;
+    if (start > to) break;
+    const nm = m + step;
+    const end = addDays(`${y + Math.floor(nm / 12)}-${String((nm % 12) + 1).padStart(2, '0')}-01`, -1);
+    const label = group === 'quarter' ? `Q${m / 3 + 1} ${y}` : `${MONTHS_SHORT[m]} ${String(y).slice(2)}`;
+    out.push({ key: start.slice(0, 7), label, from: start < from ? from : start, to: end > to ? to : end, partial: start < from || end > to });
+    y += Math.floor(nm / 12);
+    m = nm % 12;
+  }
+  return out;
+}
+
+module.exports = { berlinToday, addDays, weekday, dayRange, dmyToYmd, isWeekend, MAX_OFFSET, yearRange, periodBuckets, MAX_YEAR_OFFSET };

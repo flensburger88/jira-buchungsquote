@@ -2,6 +2,12 @@
 
 const BASE = 'https://api.tempo.io/4';
 
+/** Folge-URL von Tempo auf den freigegebenen Host api.tempo.io umschreiben */
+function sameHost(next) {
+  const u = new URL(next, BASE);
+  return `https://api.tempo.io${u.pathname}${u.search}`;
+}
+
 const auth = (token) => ({ Authorization: `Bearer ${token}`, Accept: 'application/json' });
 
 async function failText(res, label) {
@@ -39,7 +45,9 @@ async function fetchUserWorklogs(fetchFn, token, accountId, from, to) {
         issueId: w.issue && w.issue.id,
       });
     }
-    url = data.metadata && data.metadata.next;
+    // Tempo verweist bei Folgeseiten ggf. auf einen regionalen Host (api.us.tempo.io …), der nicht in den
+    // Forge-Egress-Rechten steht → gleichen Pfad über api.tempo.io abrufen
+    url = data.metadata && data.metadata.next ? sameHost(data.metadata.next) : null;
   }
   return result;
 }
@@ -121,4 +129,4 @@ async function checkToken(fetchFn, token) {
   return res.status;
 }
 
-module.exports = { fetchUserWorklogs, getWorklog, updateWorklog, createWorklog, fetchUserSchedule, fetchAccount, fetchWorkAttributes, checkToken };
+module.exports = { fetchUserWorklogs, getWorklog, updateWorklog, createWorklog, fetchUserSchedule, fetchAccount, fetchWorkAttributes, checkToken, sameHost };

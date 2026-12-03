@@ -5,14 +5,15 @@ const api = require('@forge/api');
 const { kvs } = require('@forge/kvs');
 const { route, fetch } = api;
 const { aggregateRange } = require('./lib/aggregate');
-const { berlinToday, dayRange, addDays, MAX_OFFSET } = require('./lib/dates');
+const { berlinToday, dayRange, addDays, MAX_OFFSET, yearRange, periodBuckets, MAX_YEAR_OFFSET } = require('./lib/dates');
+const { normalizeCriteria, matchJql, aggregateYear } = require('./lib/yearly');
 const { fetchUserWorklogs, getWorklog, updateWorklog, createWorklog, fetchUserSchedule, fetchAccount, fetchWorkAttributes, checkToken } = require('./lib/tempo');
 const { DEFAULT_DIMENSIONS, normalizeDimensions, jiraFieldsFor, needsAccounts, dimValues, dimColors } = require('./lib/dimensions');
 const { fetchUsers, fetchWorktime, fetchAbsenceRows, fetchClock, liveWorktime } = require('./lib/timebutler');
 const { absencesByDay, holidaysByDay } = require('./lib/absences');
 const { buildSuggestions, nextStartTime } = require('./lib/suggest');
 
-const DEFAULTS = { low: 80, high: 120, cacheMinutes: 5, mapping: {}, cacheVersion: 1, dimensions: DEFAULT_DIMENSIONS };
+const DEFAULTS = { low: 80, high: 120, cacheMinutes: 5, mapping: {}, cacheVersion: 1, dimensions: DEFAULT_DIMENSIONS, yearly: { enabled: false, criteria: [] } };
 const TIMEOUT_MS = 12000;
 const ADMIN_GROUPS = new Set(['jira-administrators', 'site-admins', 'org-admins', 'administrators']);
 
@@ -258,9 +259,112 @@ async function isJiraAdmin(accountId) {
   return groups.some((g) => ADMIN_GROUPS.has(g) || /^jira-admins-/.test(g));
 }
 
+// ---------- Jahresauswertung ----------
+
+/** Welche der Ticket-Ids erfüllen das JQL-Kriterium? (asApp; liefert nur Ids aus den eigenen Buchungen) */
+async function matchingIssueIds(ids, jql) {
+  const unique = [...new Set(ids.filter(Boolean).map(String))];
+  const chunks = [];
+  for (let i = 0; i < unique.length; i += 100) chunks.push(unique.slice(i, i + 100));
+  const found = new Set();
+  // höchstens 4 Suchen gleichzeitig
+  for (let i = 0; i < chunks.length; i += 4) {
+    await Promise.all(chunks.slice(i, i + 4).map(async (chunk) => {
+      const res = await api.asApp().requestJira(route`/rest/api/3/search/jql`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ jql: matchJql(jql, chunk), fields: ['id'], maxResults: 100 }),
+      });
+      if (res.status === 400) {
+        const t = await res.text();
+        let m = t.slice(0, 200);
+        try { m = (JSON.parse(t).errorMessages || []).join(' ') || m; } catch (e) { /* kein JSON */ }
+        throw new Error(`Das JQL-Kriterium ist ungültig: ${m}`);
+      }
+      const data = await jiraJson(res, 'Jira-Suche (Kriterium)');
+      for (const is of data.issues || []) found.add(String(is.id));
+    }));
+  }
+  return found;
+}
+
+async function loadYearData(accountId, opts, crit, secrets, settings) {
+  const today = berlinToday();
+  const { from, to } = yearRange(opts.mode, today, opts.offset);
+  const buckets = periodBuckets(from, to, opts.group);
+  const tbUser = await resolveTbUser(accountId, secrets.tbApiKey, settings);
+  if (!tbUser) throw new Error('Kein Timebutler-Konto zu deinem Jira-Benutzer gefunden. Ein Admin kann die Zuordnung in den App-Einstellungen hinterlegen.');
+  const months = periodBuckets(from, to, 'month').map((b) => b.key);
+  const [worklogs, clock, ...tbMonths] = await Promise.all([
+    withTimeout(fetchUserWorklogs(fetch, secrets.tempoToken, accountId, from, to), 'Tempo'),
+    to === today
+      ? withTimeout(fetchClock(fetch, secrets.tbApiKey, tbUser.id), 'Timebutler-Stempeluhr').catch(() => null)
+      : null,
+    ...months.map((ym) => withTimeout(
+      fetchWorktime(fetch, secrets.tbApiKey, tbUser.id, Number(ym.slice(0, 4)), Number(ym.slice(5, 7))), 'Timebutler')),
+  ]);
+  const match = await withTimeout(matchingIssueIds(worklogs.map((w) => w.issueId), crit.jql), 'Jira-Suche (Kriterium)');
+  const worktimes = tbMonths.flat();
+  const live = liveWorktime(clock, today);
+  if (live) worktimes.push({ date: today, seconds: live.seconds });
+  const result = aggregateYear(buckets, worklogs.map((w) => ({ date: w.date, seconds: w.seconds, match: match.has(String(w.issueId)) })), worktimes);
+  return {
+    ...result, mode: opts.mode, group: opts.group, offset: opts.offset, from, to,
+    criterion: { id: crit.id, label: crit.label }, thresholds: { low: settings.low, high: settings.high },
+  };
+}
+
 // ---------- Gadget-Resolver (jeder Nutzer, nur eigene Daten) ----------
 
 const gadget = new Resolver();
+
+/** Jahresauswertung: freigeschaltet? und welche Kriterien gibt es (ohne JQL) */
+gadget.define('getYearConfig', async () => {
+  try {
+    const y = (await getSettings()).yearly || {};
+    return { ok: true, enabled: Boolean(y.enabled), criteria: (y.criteria || []).map((c) => ({ id: c.id, label: c.label })) };
+  } catch (e) {
+    return { ok: false, error: e.message || String(e) };
+  }
+});
+
+gadget.define('getYearData', async ({ payload, context }) => {
+  const accountId = context.accountId; // Datenschutz: nur aus dem Kontext
+  if (!accountId) return { ok: false, error: 'Nicht angemeldet.' };
+  const p = payload || {};
+  const opts = {
+    mode: p.mode === 'calendar' ? 'calendar' : 'rolling',
+    group: p.group === 'quarter' ? 'quarter' : 'month',
+    offset: Math.min(Math.max(Math.round(Number(p.offset)) || 0, 0), MAX_YEAR_OFFSET),
+  };
+  try {
+    const settings = await getSettings();
+    const y = settings.yearly || {};
+    if (!y.enabled) return { ok: false, disabled: true, error: 'Die Jahresauswertung ist nicht freigeschaltet. Ein Jira-Admin kann sie unter „Buchungsquote – Einstellungen“ aktivieren.' };
+    const criteria = y.criteria || [];
+    const crit = criteria.find((c) => c.id === p.criterion) || criteria[0];
+    if (!crit) return { ok: false, error: 'Es ist noch kein Kriterium (JQL) definiert. Ein Jira-Admin legt es unter „Buchungsquote – Einstellungen“ an.' };
+    const secrets = await getSecrets();
+    if (!secrets.tempoToken || !secrets.tbApiKey) return { ok: false, error: 'Die App ist noch nicht eingerichtet (Tempo-Token / Timebutler-Key fehlen).' };
+    const cacheKey = `ycache:${accountId}:${opts.mode}:${opts.group}:${opts.offset}:${crit.id}`;
+    const userVer = (await kvs.get(`uver:${accountId}`)) || 0;
+    // Jahresdaten sind teuer: mindestens 30 Minuten zwischenspeichern („Aktualisieren“ umgeht das)
+    const maxAge = Math.max(30, Number(settings.cacheMinutes) || 0) * 60 * 1000;
+    if (!p.force) {
+      const c = await kvs.get(cacheKey);
+      if (c && c.ver === settings.cacheVersion && c.uver === userVer && c.today === berlinToday() && Date.now() - c.ts < maxAge) {
+        return { ok: true, data: c.data, cachedAt: c.ts, fromCache: true };
+      }
+    }
+    const data = await loadYearData(accountId, opts, crit, secrets, settings);
+    const ts = Date.now();
+    await kvs.set(cacheKey, { ts, ver: settings.cacheVersion, uver: userVer, today: berlinToday(), data });
+    return { ok: true, data, cachedAt: ts, fromCache: false };
+  } catch (e) {
+    console.error('getYearData', e);
+    return { ok: false, error: e.message || String(e) };
+  }
+});
 
 /** Für die Gadget-Konfiguration: vom Admin freigegebene Gruppierungen */
 gadget.define('getDimensions', async () => {
@@ -462,7 +566,7 @@ admin.define('getSettings', adminOnly(async () => {
   return {
     ok: true,
     settings: {
-      low: s.low, high: s.high, cacheMinutes: s.cacheMinutes, mapping: s.mapping, dimensions: s.dimensions,
+      low: s.low, high: s.high, cacheMinutes: s.cacheMinutes, mapping: s.mapping, dimensions: s.dimensions, yearly: s.yearly,
       tempoToken: hint(sec.tempoToken), tbApiKey: hint(sec.tbApiKey),
     },
   };
@@ -480,13 +584,15 @@ admin.define('saveSettings', adminOnly(async ({ payload }) => {
     if (/^[\w:-]+$/.test(k) && /^\d+$/.test(String(v))) mapping[k] = String(v);
   }
   const dimensions = payload.dimensions == null ? s.dimensions : normalizeDimensions(payload.dimensions);
+  const yearly = payload.yearly == null ? s.yearly
+    : { enabled: Boolean(payload.yearly.enabled), criteria: normalizeCriteria(payload.yearly.criteria || []) };
   if (payload.tempoToken) await kvs.setSecret('tempoToken', String(payload.tempoToken).trim());
   if (payload.tbApiKey) {
     await kvs.setSecret('tbApiKey', String(payload.tbApiKey).trim());
     await kvs.delete('tbUsers');
   }
   // cacheVersion erhöhen: alle Nutzer-Caches werden damit ungültig
-  await kvs.set('settings', { low, high, cacheMinutes, mapping, dimensions, cacheVersion: (s.cacheVersion || 1) + 1 });
+  await kvs.set('settings', { low, high, cacheMinutes, mapping, dimensions, yearly, cacheVersion: (s.cacheVersion || 1) + 1 });
   return { ok: true };
 }));
 
@@ -536,6 +642,25 @@ admin.define('listDimensionSources', adminOnly(async () => {
     custom: fields.filter((f) => f.custom && f.schema && CUSTOM_GROUP_TYPES.has(f.schema.type)).map((f) => ({ id: f.id, name: f.name })).sort(byName),
     attributes: attributes.filter((a) => a.key !== '_Account_').map((a) => ({ key: a.key, name: a.name })).sort(byName),
   };
+}));
+
+/** JQL prüfen: gültig? wie viele Tickets? */
+admin.define('testJql', adminOnly(async ({ payload }) => {
+  const { cleanJql } = require('./lib/yearly');
+  const jql = cleanJql(payload.jql);
+  if (!jql) return { ok: false, error: 'JQL fehlt.' };
+  const res = await api.asApp().requestJira(route`/rest/api/3/search/approximate-count`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ jql }),
+  });
+  const t = await res.text();
+  if (!res.ok) {
+    let m = t.slice(0, 200);
+    try { m = (JSON.parse(t).errorMessages || []).join(' ') || m; } catch (e) { /* kein JSON */ }
+    return { ok: false, error: `Ungültig: ${m}` };
+  }
+  return { ok: true, count: JSON.parse(t).count };
 }));
 
 admin.define('findJiraUser', adminOnly(async ({ payload }) => {

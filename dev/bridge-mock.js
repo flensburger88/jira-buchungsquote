@@ -8,7 +8,7 @@ const cfg = { mode: p.get('mode') || 'last7', colorBy: p.get('color') || 'projec
 export const view = {
   theme: { enable: async () => {} },
   getContext: async () => ({
-    moduleKey: p.get('kind') === 'quota' ? 'buchungsquote-quota' : 'buchungsquote-gadget',
+    moduleKey: { quota: 'buchungsquote-quota', year: 'buchungsquote-year' }[p.get('kind')] || 'buchungsquote-gadget',
     siteUrl: 'https://example.invalid',
     extension: { entryPoint: p.get('edit') ? 'edit' : undefined, gadgetConfiguration: cfg },
   }),
@@ -61,6 +61,40 @@ function mockPeriod(base, offset) {
   return data;
 }
 
+// Jahresauswertung: fiktive Monatswerte
+function mockYear(payload) {
+  const group = payload.group === 'quarter' ? 'quarter' : 'month';
+  const off = payload.offset || 0;
+  const MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  const calendar = payload.mode === 'calendar';
+  const endY = 2026 - off;
+  const months = [];
+  if (calendar) for (let m = 0; m < (off ? 12 : 12); m++) months.push([endY, m]);
+  else for (let k = 12; k >= 0; k--) { const t = 11 - k; months.push([endY - (t < 0 ? 1 : 0), (t + 12) % 12]); }
+  const rows = months.map(([y, m], i) => {
+    const tb = m === 7 ? 96 : 150 + ((i * 37) % 30);
+    const jira = Math.round(tb * (0.85 + ((i * 13) % 30) / 100) * 4) / 4;
+    const crit = Math.round(jira * (0.45 + ((i * 7) % 25) / 100) * 4) / 4;
+    return { y, m, tb, jira, crit };
+  });
+  const groups = [];
+  for (const r of rows) {
+    const key = group === 'quarter' ? `Q${Math.floor(r.m / 3) + 1} ${r.y}` : `${MON[r.m]} ${String(r.y).slice(2)}`;
+    let g = groups.find((x) => x.label === key);
+    if (!g) groups.push(g = { label: key, key, tb: 0, jira: 0, crit: 0, from: `${r.y}-${String(r.m + 1).padStart(2, '0')}-01`, to: `${r.y}-${String(r.m + 1).padStart(2, '0')}-28`, partial: false });
+    g.tb += r.tb; g.jira += r.jira; g.crit += r.crit; g.to = `${r.y}-${String(r.m + 1).padStart(2, '0')}-28`;
+  }
+  if (!calendar) { groups[0].partial = true; groups[groups.length - 1].partial = true; }
+  const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : null);
+  const t = groups.reduce((a, g) => ({ tb: a.tb + g.tb, jira: a.jira + g.jira, crit: a.crit + g.crit }), { tb: 0, jira: 0, crit: 0 });
+  return {
+    buckets: groups.map((g) => ({ ...g, tbHours: g.tb, jiraHours: g.jira, critHours: g.crit, critShare: pct(g.crit, g.tb), jiraShare: pct(g.jira, g.tb), critOfJira: pct(g.crit, g.jira) })),
+    totals: { tbHours: t.tb, jiraHours: t.jira, critHours: t.crit, critShare: pct(t.crit, t.tb), jiraShare: pct(t.jira, t.tb), critOfJira: pct(t.crit, t.jira) },
+    mode: calendar ? 'calendar' : 'rolling', group, offset: off, from: groups[0].from, to: groups[groups.length - 1].to,
+    criterion: { id: 'c1', label: 'Bezahlte Kundentickets' },
+  };
+}
+
 export async function invoke(name, payload) {
   window.__calls = (window.__calls || []).concat([[name, payload]]);
   await new Promise((r) => setTimeout(r, 150));
@@ -69,7 +103,7 @@ export async function invoke(name, payload) {
       return { ok: true, fromCache: false, cachedAt: Date.now(), data: mockPeriod(payload.mode === 'flex' ? flex : last7, payload.offset || 0) };
     // Admin-Seite (dev/admin.html)
     case 'getSettings':
-      return { ok: true, settings: { low: 80, high: 120, cacheMinutes: 5, mapping: {}, dimensions: DIMENSIONS, tempoToken: '••••abcd', tbApiKey: '••••wxyz' } };
+      return { ok: true, settings: { low: 80, high: 120, cacheMinutes: 5, mapping: {}, dimensions: DIMENSIONS, yearly: { enabled: true, criteria: [{ id: 'c1', label: 'Bezahlte Kundentickets', jql: 'project = KUNDE AND "Abrechenbar" = Ja' }] }, tempoToken: '••••abcd', tbApiKey: '••••wxyz' } };
     case 'listTbUsers':
       return { ok: true, users: [{ id: '1', name: 'Muster, Max' }] };
     case 'listDimensionSources':
@@ -80,6 +114,12 @@ export async function invoke(name, payload) {
     case 'saveSettings':
       window.__saved = payload;
       return { ok: true };
+    case 'getYearConfig':
+      return { ok: true, enabled: true, criteria: [{ id: 'c1', label: 'Bezahlte Kundentickets' }, { id: 'c2', label: 'Support' }] };
+    case 'getYearData':
+      return { ok: true, fromCache: false, cachedAt: Date.now(), data: mockYear(payload) };
+    case 'testJql':
+      return payload.jql.includes('=') ? { ok: true, count: 1234 } : { ok: false, error: 'Ungültig: Fehler in der JQL-Abfrage' };
     case 'getDimensions':
       return { ok: true, dimensions: DIMENSIONS.map((d) => ({ id: d.id, label: d.label })) };
     case 'updateWorklog':

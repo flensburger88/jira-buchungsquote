@@ -65,3 +65,50 @@ test('normalizeDimensions: Prüfung und Ids', () => {
   assert.deepStrictEqual(jiraFieldsFor(d), ['customfield_12900', 'status']);
   assert.ok(!needsAccounts(d) && needsAccounts([{ source: 'tempo:customer' }]));
 });
+
+const { yearRange, periodBuckets } = require('../src/lib/dates');
+const { aggregateYear, normalizeCriteria, matchJql, cleanJql } = require('../src/lib/yearly');
+
+test('yearRange und periodBuckets', () => {
+  assert.deepStrictEqual(yearRange('rolling', '2026-12-03'), { from: '2025-12-04', to: '2026-12-03' });
+  assert.deepStrictEqual(yearRange('rolling', '2026-12-03', 1), { from: '2024-12-04', to: '2025-12-03' });
+  assert.deepStrictEqual(yearRange('calendar', '2026-12-03'), { from: '2026-01-01', to: '2026-12-03' });
+  assert.deepStrictEqual(yearRange('calendar', '2026-12-03', 2), { from: '2024-01-01', to: '2024-12-31' });
+  const m = periodBuckets('2025-12-04', '2026-12-03', 'month');
+  assert.strictEqual(m.length, 13);
+  assert.deepStrictEqual([m[0].from, m[0].to, m[0].partial, m[0].label], ['2025-12-04', '2025-12-31', true, 'Dez 25']);
+  assert.deepStrictEqual([m[12].from, m[12].to, m[12].partial], ['2026-12-01', '2026-12-03', true]);
+  assert.strictEqual(m[2].to, '2026-02-28');
+  const q = periodBuckets('2025-12-04', '2026-12-03', 'quarter');
+  assert.deepStrictEqual(q.map((b) => b.label), ['Q4 2025', 'Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026']);
+  assert.deepStrictEqual([q[1].from, q[1].to, q[1].partial], ['2026-01-01', '2026-03-31', false]);
+  assert.strictEqual(periodBuckets('2024-01-01', '2024-12-31', 'quarter').every((b) => !b.partial), true);
+});
+
+test('aggregateYear: Anteile je Abschnitt und gesamt', () => {
+  const b = periodBuckets('2026-01-01', '2026-02-28', 'month');
+  const r = aggregateYear(b, [
+    { date: '2026-01-05', seconds: 3600 * 4, match: true },
+    { date: '2026-01-06', seconds: 3600 * 4, match: false },
+    { date: '2026-02-02', seconds: 3600 * 2, match: true },
+    { date: '2025-12-31', seconds: 3600 * 9, match: true }, // außerhalb
+  ], [{ date: '2026-01-05', seconds: 3600 * 10 }, { date: '2026-02-02', seconds: 3600 * 8 }]);
+  assert.deepStrictEqual(r.buckets.map((x) => [x.tbHours, x.jiraHours, x.critHours, x.critShare, x.critOfJira]), [[10, 8, 4, 40, 50], [8, 2, 2, 25, 100]]);
+  assert.deepStrictEqual(r.totals, { tbHours: 18, jiraHours: 10, critHours: 6, critShare: 33, jiraShare: 56, critOfJira: 60 });
+});
+
+test('Kriterien: Prüfung, ORDER BY entfernt, Match-JQL', () => {
+  assert.strictEqual(cleanJql('project = A ORDER BY created DESC'), 'project = A');
+  const c = normalizeCriteria([{ label: ' Kunde ', jql: 'project = A order by key' }]);
+  assert.strictEqual(c[0].label, 'Kunde');
+  assert.strictEqual(c[0].jql, 'project = A');
+  assert.match(c[0].id, /^c[a-z0-9]+$/);
+  assert.throws(() => normalizeCriteria([{ label: 'x', jql: '' }]), /JQL fehlt/);
+  assert.strictEqual(matchJql('a = 1 OR b = 2', [1, 2]), '(a = 1 OR b = 2) AND id in (1,2)');
+});
+
+test('Tempo-Paging: Folgeseite über api.tempo.io', () => {
+  const { sameHost } = require('../src/lib/tempo');
+  assert.strictEqual(sameHost('https://api.us.tempo.io/4/worklogs/user/x?from=2025-01-01&offset=1000&limit=1000'),
+    'https://api.tempo.io/4/worklogs/user/x?from=2025-01-01&offset=1000&limit=1000');
+});

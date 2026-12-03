@@ -25,3 +25,10 @@ th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--bord
 #msg.info { background: var(--ds-background-information, #e9f2ff); color: var(--ds-text-information, #0055cc); }
 .dims input, .dims select { margin-top: 0; }
 .dims td:last-child { width: 1%; white-space: nowrap; }
+textarea { display: block; width: 100%; box-sizing: border-box; padding: 6px 8px; font: 12px/1.4 ui-monospace, Consolas, monospace; resize: vertical; }
+label.inline { display: flex; align-items: center; gap: 6px; }
+label.inline input { width: auto; display: inline; margin: 0; }
+.small { font-size: 11px; margin-top: 3px; }
+.okc { color: var(--ds-text-success, #216e4e); }
+.err { color: var(--ds-text-danger, #c9372c); }
+.muted.small, .cres.muted { color: var(--ds-text-subtlest, #626f86); }

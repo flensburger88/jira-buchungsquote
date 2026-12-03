@@ -3,7 +3,7 @@ import { invoke, view } from '@forge/bridge';
 const app = document.getElementById('app');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let state = { settings: null, tbUsers: [], mapping: {}, names: {}, sources: { system: [], custom: [], attributes: [] }, dims: [] };
+let state = { settings: null, tbUsers: [], mapping: {}, names: {}, sources: { system: [], custom: [], attributes: [] }, dims: [], yearly: { enabled: false, criteria: [] } };
 
 function msg(text, kind = 'ok') {
   const el = document.getElementById('msg');
@@ -74,6 +74,37 @@ function wireDims() {
   document.getElementById('adddim').disabled = state.dims.length >= 12;
 }
 
+// ---------- Jahresauswertung: JQL-Kriterien ----------
+
+function critRows() {
+  if (!state.yearly.criteria.length) return '<tr><td colspan="3" class="muted">Noch kein Kriterium – ohne Kriterium zeigt das Gadget nur einen Hinweis.</td></tr>';
+  return state.yearly.criteria.map((c, i) => `<tr data-i="${i}">
+    <td><input class="clabel" value="${esc(c.label)}" maxlength="60" placeholder="z. B. Bezahlte Kundentickets"></td>
+    <td><textarea class="cjql" rows="2" placeholder='z. B. project in (AO, VB) AND "Abrechenbar" = Ja'>${esc(c.jql)}</textarea>
+      <div class="small cres"></div></td>
+    <td class="nowrap"><button type="button" class="ctest">JQL prüfen</button> <button type="button" class="cdel">Entfernen</button></td></tr>`).join('');
+}
+
+function wireCriteria() {
+  const tb = document.getElementById('critrows');
+  tb.innerHTML = critRows();
+  tb.querySelectorAll('tr[data-i]').forEach((tr) => {
+    const c = state.yearly.criteria[Number(tr.getAttribute('data-i'))];
+    tr.querySelector('.clabel').addEventListener('input', (e) => { c.label = e.target.value; });
+    tr.querySelector('.cjql').addEventListener('input', (e) => { c.jql = e.target.value; });
+    tr.querySelector('.cdel').addEventListener('click', () => { state.yearly.criteria.splice(state.yearly.criteria.indexOf(c), 1); wireCriteria(); });
+    tr.querySelector('.ctest').addEventListener('click', async () => {
+      const out = tr.querySelector('.cres');
+      out.className = 'small cres muted';
+      out.textContent = 'Prüfe …';
+      const r = await invoke('testJql', { jql: c.jql });
+      out.className = `small cres ${r.ok ? 'okc' : 'err'}`;
+      out.textContent = r.ok ? `Gültig – ca. ${r.count} Tickets` : r.error;
+    });
+  });
+  document.getElementById('addcrit').disabled = state.yearly.criteria.length >= 10;
+}
+
 function render() {
   const s = state.settings;
   app.innerHTML = `
@@ -102,6 +133,13 @@ function render() {
       <div class="buttons"><button type="button" id="adddim">Dimension hinzufügen</button></div>
     </section>
     <section>
+      <h3>Jahresauswertung</h3>
+      <p class="muted">Gadget „Buchungsquote – Jahresauswertung“: Arbeitszeit aus Timebutler gegen die Jira-Stunden in Tickets, die ein JQL-Kriterium erfüllen (z. B. bezahlte Kundentickets), je Monat oder Quartal über ein Jahr. Jeder Nutzer sieht nur seine eigenen Zahlen.</p>
+      <label class="inline"><input type="checkbox" id="yenabled" ${state.yearly.enabled ? 'checked' : ''}> Gadget freischalten</label>
+      <table class="dims"><thead><tr><th>Bezeichnung</th><th>JQL-Kriterium</th><th></th></tr></thead><tbody id="critrows"></tbody></table>
+      <div class="buttons"><button type="button" id="addcrit">Kriterium hinzufügen</button></div>
+    </section>
+    <section>
       <h3>Manuelle Nutzerzuordnung (optional)</h3>
       <p class="muted">Nur nötig, wenn E-Mail-Adresse und Name in Jira und Timebutler nicht übereinstimmen.</p>
       <table><thead><tr><th>Jira-Nutzer</th><th>Timebutler-Nutzer</th><th></th></tr></thead><tbody id="maprows">${mappingRows()}</tbody></table>
@@ -120,6 +158,9 @@ function render() {
 
   document.getElementById('f').addEventListener('submit', save);
   wireDims();
+  wireCriteria();
+  document.getElementById('yenabled').addEventListener('change', (e) => { state.yearly.enabled = e.target.checked; });
+  document.getElementById('addcrit').addEventListener('click', () => { state.yearly.criteria.push({ id: '', label: '', jql: '' }); wireCriteria(); });
   document.getElementById('adddim').addEventListener('click', () => { state.dims.push({ id: '', label: '', source: '' }); wireDims(); });
   document.getElementById('test').addEventListener('click', test);
   document.getElementById('maprows').addEventListener('click', (e) => {
@@ -153,9 +194,11 @@ async function save(e) {
     tempoToken: f.get('tempoToken'), tbApiKey: f.get('tbApiKey'),
     low: f.get('low'), high: f.get('high'), cacheMinutes: f.get('cacheMinutes'), mapping: state.mapping,
     dimensions: state.dims.map((d) => ({ id: d.id, label: d.label.trim(), source: d.source })),
+    yearly: { enabled: state.yearly.enabled, criteria: state.yearly.criteria.map((c) => ({ id: c.id, label: c.label.trim(), jql: c.jql.trim() })) },
   };
   const bad = payload.dimensions.find((d) => !d.label || !d.source);
   if (bad) return msg('Jede Gruppierung braucht eine Bezeichnung und eine Quelle.', 'error');
+  if (payload.yearly.criteria.some((c) => !c.label || !c.jql)) return msg('Jedes Kriterium braucht eine Bezeichnung und eine JQL.', 'error');
   const r = await invoke('saveSettings', payload);
   if (!r.ok) return msg(r.error, 'error');
   await init('Gespeichert. Alle Nutzer-Caches wurden verworfen.');
@@ -174,6 +217,8 @@ async function init(message) {
   state.settings = r.settings;
   state.mapping = { ...(r.settings.mapping || {}) };
   state.dims = (r.settings.dimensions || []).map((d) => ({ ...d }));
+  const y = r.settings.yearly || {};
+  state.yearly = { enabled: Boolean(y.enabled), criteria: (y.criteria || []).map((c) => ({ ...c })) };
   const [u, src] = await Promise.all([invoke('listTbUsers'), invoke('listDimensionSources').catch(() => ({ ok: false }))]);
   state.tbUsers = u.ok ? u.users : [];
   if (src.ok) state.sources = { system: src.system, custom: src.custom, attributes: src.attributes };
