@@ -1,10 +1,10 @@
 import { view, invoke, router } from '@forge/bridge';
-import { renderReport, esc, fmtH, fmtDate } from './chart.js';
+import { renderReport, esc, fmtH, fmtDate, gapChips, gapDays } from './chart.js';
 import { parseDuration } from './duration.mjs';
 import { showBooking, moveRow } from './booking.js';
 
 const app = document.getElementById('app');
-const DEFAULT_CFG = { mode: 'last7', days: 14, weekends: 'all', colorBy: 'project', display: 'both' };
+const DEFAULT_CFG = { mode: 'last7', days: 14, weekends: 'all', colorBy: 'project', display: 'both', hideLegend: false };
 
 let kind = 'hours';
 let cfg = DEFAULT_CFG;
@@ -25,6 +25,9 @@ function renderEdit() {
     : `<fieldset><legend>Farbe der Jira-Balken</legend>
         <label><input type="radio" name="colorBy" value="project" ${chk('colorBy', 'project')}> je Jira-Projekt</label>
         <label><input type="radio" name="colorBy" value="ticket" ${chk('colorBy', 'ticket')}> je Jira-Ticket</label>
+      </fieldset>
+      <fieldset><legend>Anzeige</legend>
+        <label><input type="checkbox" name="hideLegend" value="1" ${cfg.hideLegend ? 'checked' : ''}> Legende und Hinweise unter dem Diagramm ausblenden</label>
       </fieldset>`;
   app.innerHTML = `
     <form class="cfg" id="cfg">
@@ -52,7 +55,8 @@ function renderEdit() {
       days: Math.min(Math.max(Number(f.get('days')) || 14, 1), 62),
       weekends: f.get('weekends'),
     };
-    if (kind === 'quota') out.display = f.get('display'); else out.colorBy = f.get('colorBy');
+    if (kind === 'quota') out.display = f.get('display');
+    else { out.colorBy = f.get('colorBy'); out.hideLegend = f.get('hideLegend') === '1'; }
     view.submit(out);
   });
   document.getElementById('cancel').addEventListener('click', () => view.close());
@@ -65,9 +69,30 @@ const width = () => Math.floor(app.clientWidth || document.body.clientWidth || 7
 function draw() {
   if (!last) return;
   lastWidth = width();
+  releaseOverlay();
   app.innerHTML = `${renderReport(kind, last.data, cfg, last.meta, lastWidth)}<div id="editor"></div>`;
   document.getElementById('refresh').addEventListener('click', () => load(true));
-  if (kind === 'hours') wireSegments();
+  if (kind === 'hours') {
+    wireSegments();
+    document.getElementById('book').addEventListener('click', () => {
+      const ed = document.getElementById('editor');
+      if (ed.classList.contains('ovl') && ed.querySelector('.booking')) { closeEditor(); return; }
+      openBooking(defaultBookingDay());
+    });
+    if (reopen) {
+      const r = reopen;
+      reopen = null;
+      openBooking(last.data.days.find((d) => d.date === r.date) || null, r.flash);
+    }
+  }
+}
+
+let reopen = null; // nach einer Buchung das Overlay mit frischen Daten wieder öffnen
+
+/** Vorbelegung „Zeiten ergänzen“: jüngster Tag mit offener Zeit, sonst heute */
+function defaultBookingDay() {
+  const g = gapDays(last.data);
+  return g.length ? g[g.length - 1].d : null;
 }
 
 async function load(force) {
@@ -159,16 +184,29 @@ const chartPick = {
     const svg = app.querySelector('.chartwrap svg');
     if (!svg) return;
     svg.classList.add('move-mode');
+    const ed = document.getElementById('editor');
+    if (ed) ed.classList.add('picking');
+    let bar = app.querySelector('.pickbar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'pickbar';
+      bar.innerHTML = 'Ziel-Tag im Diagramm anklicken <button type="button">Abbrechen</button>';
+      bar.querySelector('button').addEventListener('click', () => chartPick.stop());
+      app.appendChild(bar);
+    }
     const today = todayYmd();
     svg.querySelectorAll('.dayhit').forEach((r) => {
       const d = last.data.days[Number(r.getAttribute('data-day'))];
       r.classList.toggle('source', d.date === opts.sourceDate);
       r.classList.toggle('target', d.date !== opts.sourceDate && d.date <= today);
     });
-    svg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   },
   stop() {
     moveMode = null;
+    const ed = document.getElementById('editor');
+    if (ed) ed.classList.remove('picking');
+    const bar = app.querySelector('.pickbar');
+    if (bar) bar.remove();
     const svg = app.querySelector('.chartwrap svg');
     if (!svg) return;
     svg.classList.remove('move-mode');
@@ -221,7 +259,12 @@ function wireSegments() {
   svg.addEventListener('click', (ev) => {
     if (moveMode) {
       const d = dayAt(ev.target);
-      if (d && d.date !== moveMode.sourceDate && d.date <= todayYmd()) { hideTip(); moveMode.onPick(d.date); }
+      if (d && d.date !== moveMode.sourceDate && d.date <= todayYmd()) {
+        hideTip();
+        const pick = moveMode.onPick;
+        chartPick.stop();
+        pick(d.date);
+      }
       return;
     }
     const hit = segAt(ev.target);
@@ -240,9 +283,9 @@ function wireSegments() {
       ? `<div class="mh">${esc(hit.seg.issueKey)} · ${day.weekday} ${fmtDate(day.date)} · ${fmtH(hit.seg.hours)} h</div>
         ${openable(hit.seg) ? '<button type="button" data-act="open">Ticket in neuem Tab öffnen</button>' : ''}
         <button type="button" data-act="edit">Gebuchte Zeit anpassen / verschieben …</button>
-        <button type="button" data-act="book">Weitere Zeit an diesem Tag buchen …</button>`
+        <button type="button" data-act="book">Weitere Zeit an diesem Tag ergänzen …</button>`
       : `<div class="mh">${day.weekday} ${fmtDate(day.date)}</div>
-        <button type="button" data-act="book">Zeit an diesem Tag buchen …</button>`;
+        <button type="button" data-act="book">Zeiten an diesem Tag ergänzen …</button>`;
     menu.style.display = 'block';
     place(menu, ev);
     menu.onclick = (e) => {
@@ -258,15 +301,45 @@ function wireSegments() {
     it.addEventListener('mouseenter', () => focusSegments(svg, 'data-group', it.getAttribute('data-key')));
     it.addEventListener('mouseleave', () => focusSegments(svg, 'data-group', null));
   });
-  app.querySelectorAll('button.book').forEach((b) => b.addEventListener('click', () => {
-    const v = b.getAttribute('data-book');
-    openBooking(v === 'today' ? null : last.data.days[Number(v)]);
-  }));
 }
 
-function openBooking(day) {
+/**
+ * #editor als Overlay über dem Diagramm (unterhalb der Kopfzeile). Das Overlay scrollt nicht selbst:
+ * Ist es höher als das Diagramm, wächst das Gadget mit (min-height von #app folgt der Overlay-Höhe).
+ */
+let ovlObserver = null;
+function fitOverlay() {
+  const ed = document.getElementById('editor');
+  if (!ed || !ed.classList.contains('ovl')) { app.style.minHeight = ''; return; }
+  app.style.minHeight = `${ed.offsetTop + ed.offsetHeight + 8}px`;
+}
+function openOverlay() {
+  const ed = document.getElementById('editor');
+  const head = app.querySelector('.head');
+  ed.style.top = `${head ? head.offsetTop + head.offsetHeight + 4 : 0}px`;
+  ed.classList.add('ovl');
+  if (ovlObserver) ovlObserver.disconnect();
+  ovlObserver = new ResizeObserver(fitOverlay);
+  ovlObserver.observe(ed);
+  return ed;
+}
+function releaseOverlay() {
+  if (ovlObserver) { ovlObserver.disconnect(); ovlObserver = null; }
+  app.style.minHeight = '';
+}
+
+function openBooking(day, flash) {
   hideTip();
-  showBooking(document.getElementById('editor'), day, todayYmd(), () => load(true));
+  hideMenu();
+  chartPick.stop();
+  const ed = openOverlay();
+  const date = day ? day.date : todayYmd();
+  ed.innerHTML = `<div class="ovl-top">${flash ? `<div class="flash okc">${esc(flash)}</div>` : ''}<div class="muted small">Offene Zeit:</div>${gapChips(last.data, date)}</div><div class="bk-host"></div>`;
+  ed.querySelectorAll('.daychip').forEach((b) => b.addEventListener('click', () => openBooking(last.data.days[Number(b.getAttribute('data-i'))])));
+  showBooking(ed.querySelector('.bk-host'), day, todayYmd(), (msg, bookedDate) => {
+    reopen = { date: bookedDate || date, flash: msg };
+    load(true);
+  }, closeEditor);
 }
 
 function todayYmd() {
@@ -274,16 +347,24 @@ function todayYmd() {
 }
 
 document.addEventListener('click', (ev) => { if (!menu.contains(ev.target)) hideMenu(); });
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { hideMenu(); hideTip(); chartPick.stop(); closeEditor(); } });
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape') return;
+  hideMenu();
+  hideTip();
+  // Esc während der Ziel-Tag-Auswahl bricht nur die Auswahl ab
+  if (moveMode) chartPick.stop(); else closeEditor();
+});
 
 function closeEditor() {
   chartPick.stop();
   const ed = document.getElementById('editor');
-  if (ed) ed.innerHTML = '';
+  if (ed) { ed.innerHTML = ''; ed.classList.remove('ovl', 'picking'); }
+  releaseOverlay();
 }
 
 function showEditor({ day, seg }) {
-  const ed = document.getElementById('editor');
+  hideTip();
+  const ed = openOverlay();
   const rows = (seg.worklogs || []).map((w) => `
     <tr data-id="${esc(w.id)}">
       <td>${esc(w.startTime || '')}</td>
@@ -322,7 +403,6 @@ function showEditor({ day, seg }) {
     st.textContent = `Gespeichert (${fmtH(r.seconds / 3600)} h)`;
     setTimeout(() => load(true), 700);
   }));
-  ed.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 // ---------- Start ----------

@@ -143,3 +143,36 @@ table.sugtbl tr.sugrow:hover td { background: var(--surface2); }
 table.sugtbl tr.done td { color: var(--muted); }
 table.sugtbl td.miss b { color: var(--danger); }
 .okc { color: var(--ok); }
+/* 80-%-Linie dezent, solange der Tag darüber liegt */
+svg .thr-soft { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; opacity: .45; }
+/* Kopfzeile: fehlende Stunden bis zur Schwelle */
+.kpi .gapchip { color: var(--danger); background: var(--danger-bg); border-radius: 4px; padding: 1px 6px; margin-right: 6px; font-size: 15px; white-space: nowrap; }
+.warn-t { color: var(--warn); }
+/* Heute mit laufender Stempeluhr */
+.live { font-size: 12px; margin-top: 3px; }
+.live .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 0; animation: livepulse 1.6s ease-in-out infinite; }
+.live .dot.paused { background: var(--warn); animation: none; }
+@keyframes livepulse { 50% { opacity: .3; } }
+svg .live-bg { fill: var(--tb-light); }
+svg .live-ln { stroke: var(--tb); stroke-width: 2; }
+svg .tblive { stroke: var(--tb); stroke-width: 1; stroke-dasharray: 3 2; cursor: copy; }
+/* Overlay „Zeiten ergänzen“ / „Zeit anpassen“ über dem Diagramm; ist es höher, wächst das Gadget mit (JS) */
+#app { position: relative; }
+#editor.ovl { position: absolute; left: 4px; right: 4px; z-index: 5;
+  background: var(--ds-surface-overlay, #fff); border: 1px solid var(--border); border-radius: 6px;
+  box-shadow: var(--ds-shadow-overlay, 0 4px 12px rgba(9,30,66,.25)); padding: 6px 10px; }
+#editor.ovl:empty { display: none; }
+#editor.ovl .editor { border: 0; padding: 0; margin: 0; background: transparent; }
+#editor.ovl.picking { visibility: hidden; }
+.ovl-top { margin-bottom: 6px; }
+.ovl-top .flash { font-size: 12px; margin-bottom: 4px; }
+.daychips { margin-top: 2px; }
+button.daychip.low { border-color: var(--danger); }
+button.daychip.active { background: var(--ds-background-selected, #e9f2ff); border-color: var(--ds-border-selected, #0c66e4); }
+.pickbar { position: absolute; left: 50%; transform: translateX(-50%); top: 6px; z-index: 6; font-size: 12px;
+  background: var(--ds-background-information, #e9f2ff); border: 1px solid var(--ds-border-information, #1d7afc);
+  border-radius: 4px; padding: 4px 8px; display: flex; gap: 8px; align-items: center; }
+.actions button.primary { white-space: nowrap; }
+/* nur die Vorschlagsliste scrollt, das Overlay selbst nie */
+#editor.ovl .suglist { max-height: 210px; overflow: auto; }
+#editor.ovl .suglist thead th { position: sticky; top: 0; background: var(--ds-surface-overlay, #fff); }

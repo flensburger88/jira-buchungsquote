@@ -55,15 +55,44 @@ function niceStep(max, ticks) {
   return [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= raw) || raw;
 }
 
-function header(data, meta) {
+/** Fehlende Stunden bis zur unteren Schwelle über den ganzen Zeitraum */
+export function totalGapLow(data) {
+  const t = data.totals;
+  return Math.max(0, (t.tbHours * data.thresholds.low) / 100 - t.jiraHours);
+}
+
+/** Heute mit laufender Stempeluhr: Differenz Timebutler ↔ Jira „jetzt“ */
+export function liveLine(data) {
+  const l = data.live;
+  if (!l) return '';
+  const diff = l.tbHours - l.jiraHours;
+  const clock = l.state === 'PAUSED' ? `Stempeluhr pausiert (seit ${esc(l.since)} gestartet)` : `Stempeluhr läuft seit ${esc(l.since)}`;
+  let d;
+  if (Math.abs(diff) < 5 / 60) d = '<span class="okc">alles gebucht</span>';
+  else if (diff > 0) d = `<b class="q-low-t">${fmtStep(diff * 3600)}</b> noch nicht in Jira`;
+  else d = `<b class="warn-t">${fmtStep(-diff * 3600)}</b> mehr in Jira als gestempelt`;
+  return `<div class="live"><span class="dot${l.state === 'PAUSED' ? ' paused' : ''}"></span><b>Heute jetzt:</b> ${clock} · Timebutler ${fmtH(l.tbHours)} h · Jira ${fmtH(l.jiraHours)} h · ${d}</div>`;
+}
+
+function header(data, meta, kind) {
   const th = data.thresholds;
   const q = data.totals.quota;
   const cls = q === null ? '' : q < th.low ? 'low' : q > th.high ? 'high' : 'ok';
   let h = '<div class="head"><div class="kpi">';
   if (q === null) h += '<b class="big">–</b> keine Timebutler-Zeit im Zeitraum';
-  else h += `<b class="big ${cls}">${q} %</b>der Timebutler-Stunden sind in Jira gebucht`;
-  h += `<div class="muted">${esc(rangeLabel(data))} · Jira ${fmtH(data.totals.jiraHours)} h von ${fmtH(data.totals.tbHours)} h Timebutler</div></div>`;
-  h += `<div class="actions"><span class="muted">${esc(meta || '')}</span><button id="refresh" type="button">Aktualisieren</button></div></div>`;
+  else {
+    h += `<b class="big ${cls}">${q} %</b>`;
+    const gap = totalGapLow(data);
+    if (q < th.low && gap >= 5 / 60) {
+      h += `<b class="gapchip" title="So viel Zeit fehlt in Jira, damit die Quote im Zeitraum ${th.low} % erreicht">−${fmtStep(gap * 3600)}</b> `;
+    }
+    h += 'der Timebutler-Stunden sind in Jira gebucht';
+  }
+  h += `<div class="muted">${esc(rangeLabel(data))} · Jira ${fmtH(data.totals.jiraHours)} h von ${fmtH(data.totals.tbHours)} h Timebutler</div>`;
+  h += `${liveLine(data)}</div>`;
+  h += `<div class="actions"><span class="muted">${esc(meta || '')}</span>`;
+  if (kind === 'hours') h += '<button id="book" type="button" class="primary" title="Offene Zeit in Tempo nachtragen">Zeiten ergänzen</button>';
+  h += '<button id="refresh" type="button">Aktualisieren</button></div></div>';
   return h;
 }
 
@@ -102,6 +131,7 @@ export function hoursChart(data, colorBy, groups, width) {
   const tbw = Math.min(cw * 0.8, 110);
   const jw = Math.min(cw * 0.44, 60);
   let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Stunden je Tag">`;
+  s += '<defs><pattern id="liveHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" class="live-bg"/><line x1="0" y1="0" x2="0" y2="6" class="live-ln"/></pattern></defs>';
   days.forEach((d, i) => {
     const isAbsent = d.absence && d.absence.kind !== 'work';
     if (d.status === 'low' || d.status === 'high' || isAbsent) {
@@ -118,6 +148,12 @@ export function hoursChart(data, colorBy, groups, width) {
     const x0 = L + i * cw;
     if (d.tbHours > 0) {
       s += `<rect class="tbbar" x="${x0 + (cw - tbw) / 2}" y="${y(d.tbHours)}" width="${tbw}" height="${y(0) - y(d.tbHours)}" rx="2" data-tb="${i}"/>`;
+      if (d.tbLiveHours > 0) {
+        // laufende Stempeluhr: oberster Teil des Balkens schraffiert
+        const ly0 = y(d.tbHours);
+        const lh = y(d.tbHours - d.tbLiveHours) - ly0;
+        s += `<rect class="tblive" x="${x0 + (cw - tbw) / 2}" y="${ly0}" width="${tbw}" height="${lh}" rx="2" data-tb="${i}" fill="url(#liveHatch)"><title>Stempeluhr läuft: ${fmtH(d.tbLiveHours)} h bisher</title></rect>`;
+      }
     }
     let acc = 0;
     d.segments.forEach((seg, j) => {
@@ -130,7 +166,7 @@ export function hoursChart(data, colorBy, groups, width) {
     });
     if (d.tbHours > 0) {
       const ly = y((d.tbHours * th.low) / 100);
-      s += `<line class="thr" x1="${x0 + (cw - tbw) / 2 - 4}" x2="${x0 + (cw + tbw) / 2 + 4}" y1="${ly}" y2="${ly}"/>`;
+      s += `<line class="${d.status === 'low' ? 'thr' : 'thr-soft'}" x1="${x0 + (cw - tbw) / 2 - 4}" x2="${x0 + (cw + tbw) / 2 + 4}" y1="${ly}" y2="${ly}"/>`;
     }
     if (d.quota !== null) {
       s += `<text class="q-${d.status}" x="${x0 + cw / 2}" y="${T - 8}" text-anchor="middle" font-weight="600" font-size="${compact ? 9 : 11}">${d.quota}${compact ? '' : ' %'}</text>`;
@@ -149,7 +185,9 @@ export function legend(data, groups) {
   const th = data.thresholds;
   let h = '<div class="legend">';
   h += '<span><span class="sw" style="background:var(--tb-light);border:1px solid var(--tb)"></span>Timebutler</span>';
-  h += `<span><span class="sw" style="background:var(--danger);height:3px;vertical-align:3px"></span>${th.low} % der Timebutler-Zeit</span>`;
+  const anyLow = data.days.some((d) => d.status === 'low');
+  h += `<span><span class="sw" style="background:${anyLow ? 'var(--danger)' : 'var(--muted)'};height:${anyLow ? 3 : 1}px;vertical-align:3px"></span>${th.low} % der Timebutler-Zeit${anyLow ? ' (rot = darunter)' : ''}</span>`;
+  if (data.days.some((d) => d.tbLiveHours > 0)) h += '<span><span class="sw" style="background-image:repeating-linear-gradient(45deg,var(--tb) 0 1px,var(--tb-light) 1px 4px);border:1px solid var(--tb)"></span>Stempeluhr läuft</span>';
   // nur die 5 größten Posten im gewählten Zeitraum; Details zeigt der Tooltip
   const all = [...groups.values()];
   all.slice(0, 5).forEach((g) => {
@@ -199,8 +237,9 @@ export function quotaChart(data, width) {
   });
   s += `<line class="thr-high" x1="${L}" x2="${W - R}" y1="${y(th.high)}" y2="${y(th.high)}"/>`;
   s += `<text class="q-high" x="${W - R - 2}" y="${y(th.high) - 4}" text-anchor="end">${th.high} %</text>`;
-  s += `<line class="thr-main" x1="${L}" x2="${W - R}" y1="${y(th.low)}" y2="${y(th.low)}"/>`;
-  s += `<text class="q-low" x="${W - R - 2}" y="${y(th.low) - 4}" text-anchor="end">${th.low} %</text>`;
+  const anyLow = days.some((d) => d.status === 'low');
+  s += `<line class="${anyLow ? 'thr-main' : 'thr-soft'}" x1="${L}" x2="${W - R}" y1="${y(th.low)}" y2="${y(th.low)}"/>`;
+  s += `<text class="${anyLow ? 'q-low' : 'muted'}" x="${W - R - 2}" y="${y(th.low) - 4}" text-anchor="end">${th.low} %</text>`;
   return `${s}</svg>`;
 }
 
@@ -219,26 +258,22 @@ export function quotaTable(data) {
   return `${h}</tbody></table>`;
 }
 
-/** Tage mit fehlender Buchungszeit + Button „Zeit buchen“ */
-export function gapList(data) {
+/** Tage mit offener Zeit (ab 0:15) – Auswahl oben im „Zeiten ergänzen“-Overlay */
+export function gapDays(data) {
+  return data.days.map((d, i) => ({ d, i })).filter(({ d }) => d.gapFull >= 0.25);
+}
+
+export function gapChips(data, activeDate) {
   const th = data.thresholds;
-  // erst ab einer Viertelstunde als offen zählen
-  const rows = data.days.map((d, i) => ({ d, i })).filter(({ d }) => d.gapFull >= 0.25);
-  let h = '<div class="gaps"><div class="gaps-h"><b>Offene Zeit</b> <button type="button" class="book" data-book="today">Zeit buchen …</button></div>';
-  if (!rows.length) return `${h}<div class="muted small">Alle Timebutler-Stunden im Zeitraum sind gebucht.</div></div>`;
-  h += '<table class="gaptbl"><tbody>';
-  for (const { d, i } of rows) {
-    h += `<tr class="${d.status}"><td>${d.weekday} ${fmtDate(d.date)}</td>`
-      + `<td>${d.gapLow >= 5 / 60 ? `<b class="q-low-t">${fmtStep(d.gapLow * 3600)}</b> fehlen bis ${th.low} %` : `<span class="muted">${th.low} % erreicht</span>`}</td>`
-      + `<td class="muted">${fmtStep(d.gapFull * 3600)} fehlen bis 100 %</td>`
-      + `<td><button type="button" class="book" data-book="${i}">Zeit buchen</button></td></tr>`;
-  }
-  return `${h}</tbody></table></div>`;
+  const rows = gapDays(data);
+  if (!rows.length) return '<div class="muted small">Alle Timebutler-Stunden im Zeitraum sind gebucht.</div>';
+  return `<div class="chips daychips">${rows.map(({ d, i }) => `<button type="button" class="chip daychip ${d.status}${d.date === activeDate ? ' active' : ''}" data-i="${i}"
+    title="${fmtStep(d.gapFull * 3600)} fehlen bis 100 %${d.gapLow >= 5 / 60 ? `, ${fmtStep(d.gapLow * 3600)} bis ${th.low} %` : ''}">${d.weekday} ${fmtDate(d.date)} · <b>${fmtStep(d.gapFull * 3600)}</b></button>`).join('')}</div>`;
 }
 
 /** Komplettes Gadget. kind: "hours" | "quota" */
 export function renderReport(kind, data, cfg, meta, width) {
-  let h = header(data, meta);
+  let h = header(data, meta, kind);
   if (kind === 'quota') {
     const display = cfg.display || 'both';
     if (display !== 'numbers') h += quotaChart(data, width);
@@ -249,9 +284,10 @@ export function renderReport(kind, data, cfg, meta, width) {
     h += '<div class="chartwrap">';
     h += hoursChart(data, colorBy, groups, width);
     h += '</div>';
-    h += legend(data, groups);
-    h += gapList(data);
-    h += '<p class="muted small">Tipp: Mauszeiger auf einen Abschnitt zeigt Details · Klick öffnet das Ticket · Rechtsklick: Gebuchte Zeit anpassen</p>';
+    if (!cfg.hideLegend) {
+      h += legend(data, groups);
+      h += '<p class="muted small">Tipp: Mauszeiger auf einen Abschnitt zeigt Details · Klick öffnet das Ticket · Rechtsklick: Gebuchte Zeit anpassen · Klick auf einen Tag: Zeit ergänzen</p>';
+    }
   }
   return h;
 }

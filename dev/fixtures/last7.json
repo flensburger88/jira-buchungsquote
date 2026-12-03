@@ -584,7 +584,8 @@
      ],
      "hours": 0.75
     }
-   ]
+   ],
+   "tbLiveHours": 2.5
   }
  ],
  "totals": {
@@ -598,5 +599,12 @@
  },
  "mode": "last7",
  "flexDays": 7,
- "weekends": "all"
+ "weekends": "all",
+ "live": {
+  "date": "2026-12-02",
+  "since": "07:40",
+  "state": "RUNNING",
+  "tbHours": 8.25,
+  "jiraHours": 6.5
+ }
 }

@@ -7,7 +7,7 @@ const { route, fetch } = api;
 const { aggregateRange } = require('./lib/aggregate');
 const { berlinToday, dayRange, addDays } = require('./lib/dates');
 const { fetchUserWorklogs, getWorklog, updateWorklog, createWorklog, fetchUserSchedule, checkToken } = require('./lib/tempo');
-const { fetchUsers, fetchWorktime, fetchAbsenceRows } = require('./lib/timebutler');
+const { fetchUsers, fetchWorktime, fetchAbsenceRows, fetchClock, liveWorktime } = require('./lib/timebutler');
 const { absencesByDay, holidaysByDay } = require('./lib/absences');
 const { buildSuggestions, nextStartTime } = require('./lib/suggest');
 
@@ -93,7 +93,8 @@ async function lookupIssues(ids) {
 }
 
 async function loadData(accountId, opts, settings, secrets) {
-  const days = dayRange(opts.mode, berlinToday(), opts.days);
+  const today = berlinToday();
+  const days = dayRange(opts.mode, today, opts.days);
   const from = days[0];
   const to = days[days.length - 1];
 
@@ -104,7 +105,7 @@ async function loadData(accountId, opts, settings, secrets) {
 
   const months = [...new Set(days.map((d) => d.slice(0, 7)))];
   const years = [...new Set(days.map((d) => d.slice(0, 4)))];
-  const [worklogs, schedule, absenceRows, ...tbMonths] = await Promise.all([
+  const [worklogs, schedule, absenceRows, clock, ...tbMonths] = await Promise.all([
     withTimeout(fetchUserWorklogs(fetch, secrets.tempoToken, accountId, from, to), 'Tempo'),
     // Feiertage/Abwesenheiten sind Zusatzinfo: Fehler hier dürfen das Gadget nicht blockieren
     withTimeout(fetchUserSchedule(fetch, secrets.tempoToken, accountId, from, to), 'Tempo-Arbeitsplan')
@@ -112,6 +113,11 @@ async function loadData(accountId, opts, settings, secrets) {
     Promise.all(years.map((y) => withTimeout(fetchAbsenceRows(fetch, secrets.tbApiKey, tbUser.id, Number(y)), 'Timebutler-Abwesenheiten')))
       .then((r) => r.flat())
       .catch((e) => { console.warn('absences', e.message); return []; }),
+    // Laufende Stempeluhr (nur lesend), nur wenn heute im Zeitraum liegt
+    days.includes(today)
+      ? withTimeout(fetchClock(fetch, secrets.tbApiKey, tbUser.id), 'Timebutler-Stempeluhr')
+        .catch((e) => { console.warn('timeclock', e.message); return null; })
+      : null,
     ...months.map((ym) => withTimeout(
       fetchWorktime(fetch, secrets.tbApiKey, tbUser.id, Number(ym.slice(0, 4)), Number(ym.slice(5, 7))),
       'Timebutler')),
@@ -125,7 +131,18 @@ async function loadData(accountId, opts, settings, secrets) {
     return { id: w.id, startTime: w.startTime, description: w.description, date: w.date, seconds: w.seconds, issueKey: is.key, issueSummary: is.summary, projectKey: is.projectKey, projectName: is.projectName };
   });
 
-  const result = aggregateRange(days, enriched, tbMonths.flat(), { low: settings.low, high: settings.high }, opts.weekends, absences);
+  // „Jetzt“: die laufende Stempeluhr zählt als Timebutler-Zeit von heute
+  const live = liveWorktime(clock, today);
+  const worktimes = tbMonths.flat();
+  if (live) worktimes.push({ date: today, seconds: live.seconds });
+  const result = aggregateRange(days, enriched, worktimes, { low: settings.low, high: settings.high }, opts.weekends, absences);
+  if (live) {
+    const d = result.days.find((x) => x.date === today);
+    if (d) {
+      d.tbLiveHours = Math.round((live.seconds / 3600) * 100) / 100;
+      result.live = { date: today, since: live.since, state: live.state, tbHours: d.tbHours, jiraHours: d.jiraHours };
+    }
+  }
   return { ...result, mode: opts.mode, flexDays: opts.days, weekends: opts.weekends, from, to, tbUser: { name: `${tbUser.firstName} ${tbUser.lastName}`, via: tbUser.via } };
 }
 

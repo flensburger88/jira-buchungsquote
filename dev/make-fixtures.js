@@ -22,7 +22,7 @@ let seed = 7;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
-function build(mode, today, days, weekends, absences) {
+function build(mode, today, days, weekends, absences, live = 0) {
   const range = dayRange(mode, today, days);
   const worklogs = [];
   const worktimes = [];
@@ -48,7 +48,16 @@ function build(mode, today, days, weekends, absences) {
       left -= sec;
     }
   }
-  return { ...aggregateRange(range, worklogs, worktimes, { low: 80, high: 120 }, weekends, absences), mode, flexDays: days, weekends };
+  const r = { ...aggregateRange(range, worklogs, worktimes, { low: 80, high: 120 }, weekends, absences), mode, flexDays: days, weekends };
+  if (live) {
+    // Heute läuft die Stempeluhr (fiktiv): Anteil am Timebutler-Balken markieren
+    const d = r.days.find((x) => x.date === today);
+    if (d && d.tbHours > 0) {
+      d.tbLiveHours = Math.min(d.tbHours, live);
+      r.live = { date: today, since: '07:40', state: 'RUNNING', tbHours: d.tbHours, jiraHours: d.jiraHours };
+    }
+  }
+  return r;
 }
 
 const out = path.join(__dirname, 'fixtures');
@@ -56,7 +65,7 @@ fs.mkdirSync(out, { recursive: true });
 const today = '2026-12-02';
 fs.writeFileSync(path.join(out, 'last7.json'), JSON.stringify(build('last7', today, 7, 'all', {
   '2026-11-30': { label: 'Dienstreise', kind: 'work', half: false },
-}), null, 1));
+}, 2.5), null, 1));
 fs.writeFileSync(path.join(out, 'flex.json'), JSON.stringify(build('flex', today, 30, 'all', {
   '2026-11-04': { label: 'Fortbildung', kind: 'work', half: false },
   '2026-11-13': { label: 'Abwesend', kind: 'absent', half: false },

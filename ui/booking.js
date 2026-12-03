@@ -59,12 +59,12 @@ export function issuePicker(root, initial) {
  * @param {{date, weekday, gapFull, gapLow}} day
  * @param {() => void} onDone  nach erfolgreicher Buchung
  */
-export async function showBooking(ed, day, today, onDone) {
+export async function showBooking(ed, day, today, onDone, onClose) {
   const date = day ? day.date : today;
   const gap = day ? day.gapFull : 0;
   const defH = gap >= 5 / 60 ? roundStep(gap) : 0.5;
   ed.innerHTML = `<div class="editor booking">
-    <div class="ed-h"><span><b>Zeit buchen</b>${day ? ` – ${day.weekday} ${fmtDate(day.date)}` : ''}${gap >= 5 / 60 ? ` · offen ${fmtStep(gap * 3600)}` : ''}</span>
+    <div class="ed-h"><span><b>Zeiten ergänzen</b>${day ? ` – ${day.weekday} ${fmtDate(day.date)}` : ''}${gap >= 5 / 60 ? ` · offen ${fmtStep(gap * 3600)}` : ''}</span>
       <button type="button" class="close" aria-label="Schließen">×</button></div>
     <div class="bk-grid">
       <label>Datum<input type="date" class="bk-date" value="${esc(date)}" max="${esc(today)}"></label>
@@ -76,7 +76,7 @@ export async function showBooking(ed, day, today, onDone) {
     <div class="bk-actions"><button type="button" class="primary bk-save">Buchen</button> <span class="st"></span></div>
     <div class="bk-lists"><div class="muted small">Lade Vorschläge …</div></div>
   </div>`;
-  ed.querySelector('.close').addEventListener('click', () => { ed.innerHTML = ''; });
+  ed.querySelector('.close').addEventListener('click', () => { if (onClose) onClose(); else ed.innerHTML = ''; });
   const picker = issuePicker(ed.querySelector('.bk-picker'));
   const st = ed.querySelector('.st');
   const lists = ed.querySelector('.bk-lists');
@@ -127,10 +127,10 @@ export async function showBooking(ed, day, today, onDone) {
     btn.disabled = false;
     if (!r.ok) { st.className = 'st err'; st.textContent = r.error; return; }
     st.className = 'st okc';
-    st.textContent = `Gebucht: ${fmtH(seconds / 3600)} h auf ${r.issueKey}`;
-    setTimeout(onDone, 800);
+    const msg = `Gebucht: ${fmtH(seconds / 3600)} h auf ${r.issueKey}`;
+    st.textContent = msg;
+    setTimeout(() => onDone(msg, ed.querySelector('.bk-date').value), 800);
   });
-  ed.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   loadContext();
 }
 
@@ -150,7 +150,7 @@ export function moveRow(tr, wl, seg, today, onDone, chartPick) {
   const box = document.createElement('tr');
   box.className = 'moverow';
   box.innerHTML = `<td colspan="5">
-    <div class="mv-hint">Ziel-Tag im Diagramm oben anklicken – oder Datum unten wählen.</div>
+    <div class="mv-hint"><button type="button" class="mv-pick">Ziel-Tag im Diagramm wählen …</button> oder Datum unten eingeben.</div>
     <div class="mv-confirm"></div>
     <div class="bk-grid">
       <label>Neues Datum<input type="date" class="mv-date" value="${esc(wl.date)}" max="${esc(today)}"></label>
@@ -182,19 +182,18 @@ export function moveRow(tr, wl, seg, today, onDone, chartPick) {
 
   box.querySelector('.mv-save').addEventListener('click', (e) => doMove(box.querySelector('.mv-date').value, e.target));
 
-  if (chartPick) {
-    chartPick.start({
-      sourceDate: wl.date,
-      onPick: (date) => {
-        box.querySelector('.mv-date').value = date;
-        const seconds = parseDuration(tr.querySelector('.dur').value) || wl.seconds;
-        const key = picker.get() || seg.issueKey;
-        confirmBox.innerHTML = `<div class="confirm"><span><b>${fmtH(seconds / 3600)} h / ${esc(key)}</b> wird von ${esc(dayName(wl.date))} nach <b>${esc(dayName(date))}</b> verschoben – OK?</span>
-          <span><button type="button" class="primary mv-ok">OK</button> <button type="button" class="mv-no">Abbrechen</button></span></div>`;
-        confirmBox.querySelector('.mv-ok').addEventListener('click', (e) => doMove(date, e.target));
-        confirmBox.querySelector('.mv-no').addEventListener('click', () => { confirmBox.innerHTML = ''; });
-        confirmBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      },
-    });
-  }
+  const startPick = () => chartPick.start({
+    sourceDate: wl.date,
+    onPick: (date) => {
+      box.querySelector('.mv-date').value = date;
+      const seconds = parseDuration(tr.querySelector('.dur').value) || wl.seconds;
+      const key = picker.get() || seg.issueKey;
+      confirmBox.innerHTML = `<div class="confirm"><span><b>${fmtH(seconds / 3600)} h / ${esc(key)}</b> wird von ${esc(dayName(wl.date))} nach <b>${esc(dayName(date))}</b> verschoben – OK?</span>
+        <span><button type="button" class="primary mv-ok">OK</button> <button type="button" class="mv-no">Abbrechen</button></span></div>`;
+      confirmBox.querySelector('.mv-ok').addEventListener('click', (e) => doMove(date, e.target));
+      confirmBox.querySelector('.mv-no').addEventListener('click', () => { confirmBox.innerHTML = ''; });
+    },
+  });
+  if (chartPick) box.querySelector('.mv-pick').addEventListener('click', startPick);
+  else box.querySelector('.mv-pick').remove();
 }

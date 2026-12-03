@@ -67,3 +67,19 @@ test('Dienstreise ist Arbeitszeit, keine Abwesenheit', () => {
   assert.strictEqual(r.days[0].status, 'none');
   assert.strictEqual(r.days[0].absence.kind, 'work');
 });
+
+const { parseClock, liveWorktime } = require('../src/lib/timebutler');
+
+test('Stempeluhr: Status lesen und laufende Zeit von heute', () => {
+  const c = parseClock('OK;RUNNING;1796278376367;0');
+  assert.deepStrictEqual(c, { state: 'RUNNING', startMs: 1796278376367, pause: 0 });
+  assert.strictEqual(parseClock('RESULT_ERR_USERID_INVALID'), null);
+  // gestartet 03.12.2026 07:12:56 Berlin, jetzt 2 h später, 15 min Pause
+  const l = liveWorktime({ ...c, pause: 900 }, '2026-12-03', 1796278376367 + 2 * 3600 * 1000);
+  assert.deepStrictEqual(l, { date: '2026-12-03', seconds: 7200 - 900, since: '07:12', state: 'RUNNING' });
+  // Pause in Millisekunden wird erkannt
+  assert.strictEqual(liveWorktime({ ...c, pause: 900000 }, '2026-12-03', 1796278376367 + 7200000).seconds, 6300);
+  // gestern gestartet oder gestoppt: keine Live-Zeit
+  assert.strictEqual(liveWorktime(c, '2026-12-04', 1796278376367 + 7200000), null);
+  assert.strictEqual(liveWorktime({ ...c, state: 'STOPPED' }, '2026-12-03', 1796278376367 + 7200000), null);
+});
