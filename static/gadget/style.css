@@ -176,3 +176,16 @@ button.daychip.active { background: var(--ds-background-selected, #e9f2ff); bord
 /* nur die Vorschlagsliste scrollt, das Overlay selbst nie */
 #editor.ovl .suglist { max-height: 210px; overflow: auto; }
 #editor.ovl .suglist thead th { position: sticky; top: 0; background: var(--ds-surface-overlay, #fff); }
+
+/* Blättern: Pfeile links/rechts neben dem Diagramm */
+.chartwrap { display: flex; align-items: stretch; }
+.chartbox { flex: 1 1 auto; min-width: 0; }
+.navbtn {
+  flex: 0 0 22px; width: 22px; margin: 26px 2px 40px; padding: 0; font-size: 20px; line-height: 1;
+  border-radius: 4px; background: transparent; border: 1px solid transparent; color: var(--muted);
+}
+.navbtn:hover:not(:disabled) { background: var(--surface2); border-color: var(--border); color: var(--text); }
+.navbtn:disabled { opacity: .3; cursor: default; }
+.navrow { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; }
+.navrow .navbtn { margin: 0; height: 26px; }
+form.cfg select { font: inherit; padding: 3px 6px; min-width: 16em; }

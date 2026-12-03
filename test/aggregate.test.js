@@ -83,3 +83,14 @@ test('Segmente tragen Worklog-Details', () => {
   const r = aggregate(['2026-12-01'], [{ ...wl('2026-12-01', 1), id: 5, startTime: '08:00:00', description: 'x' }], [], TH);
   assert.deepStrictEqual(r.days[0].segments[0].worklogs, [{ id: 5, seconds: 3600, startTime: '08:00:00', description: 'x' }]);
 });
+
+test('Segmente: Dimensionswerte je Ticket und Tag summiert', () => {
+  const r = aggregate(['2026-12-01'], [
+    { ...wl('2026-12-01', 2), id: 1, dims: { b: [['abrechenbar', 3600], ['nicht abrechenbar', 3600]], k: [['Kunde A', 7200]] } },
+    { ...wl('2026-12-01', 1), id: 2, dims: { b: [['abrechenbar', 3600]], k: [[null, 3600]] } },
+  ], [], TH);
+  const s = r.days[0].segments[0];
+  assert.strictEqual(s.hours, 3);
+  assert.deepStrictEqual(s.dims.b, [{ value: 'abrechenbar', hours: 2 }, { value: 'nicht abrechenbar', hours: 1 }]);
+  assert.deepStrictEqual(s.dims.k, [{ value: 'Kunde A', hours: 2 }, { value: null, hours: 1 }]);
+});

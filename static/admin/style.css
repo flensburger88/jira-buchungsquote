@@ -23,3 +23,5 @@ th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--bord
 #msg.ok { background: var(--ds-background-success, #dcfff1); color: var(--ds-text-success, #216e4e); }
 #msg.error { background: var(--ds-background-danger, #ffeceb); color: var(--ds-text-danger, #c9372c); }
 #msg.info { background: var(--ds-background-information, #e9f2ff); color: var(--ds-text-information, #0055cc); }
+.dims input, .dims select { margin-top: 0; }
+.dims td:last-child { width: 1%; white-space: nowrap; }

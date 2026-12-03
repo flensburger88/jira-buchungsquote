@@ -24,12 +24,64 @@ const SUGGESTIONS = [
   { issueKey: 'OPS-12', summary: 'Backup-Monitoring einrichten', count: 10, comments: 2, first: '10:45', last: '12:20', sessions: 1, estimatedSeconds: 6300, bookedSeconds: 7200, missingSeconds: 0, suggestedSeconds: 900 },
 ];
 
+// Fiktive Zusatzfelder (Status, Kunde, Abrechenbarkeit) und Blättern: Fixture-Tage um n Zeiträume zurückdatieren
+const DIMENSIONS = [
+  { id: 'billable', label: 'Abrechenbarkeit', source: 'tempo:billable' },
+  { id: 'status', label: 'Ticket-Status', source: 'jira:status' },
+  { id: 'kunde', label: 'Kunde', source: 'jira:customfield_10001' },
+];
+const STATUS = ['In Arbeit', 'Test / Review', 'Fertig'];
+const CUSTOMERS = ['Muster GmbH', 'Beispiel AG', null];
+function mockPeriod(base, offset) {
+  const data = JSON.parse(JSON.stringify(base));
+  const shift = (ymd) => {
+    const d = new Date(`${ymd}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - data.days.length * offset);
+    return d.toISOString().slice(0, 10);
+  };
+  data.days.forEach((d, i) => {
+    if (offset) { d.date = shift(d.date); delete d.tbLiveHours; }
+    d.segments.forEach((s, j) => {
+      const h = s.issueKey.length + j;
+      const half = Math.round(s.hours * 50) / 100;
+      s.dims = {
+        billable: (h + i) % 4 === 0
+          ? [{ value: 'abrechenbar', hours: half }, { value: 'nicht abrechenbar', hours: Math.round((s.hours - half) * 100) / 100 }]
+          : [{ value: 'abrechenbar', hours: s.hours }],
+        status: [{ value: STATUS[h % 3], hours: s.hours }],
+        kunde: [{ value: CUSTOMERS[s.projectKey.length % 3], hours: s.hours }],
+      };
+    });
+  });
+  if (offset) delete data.live;
+  data.dimensions = DIMENSIONS.map((d) => ({ id: d.id, label: d.label, colors: d.id === 'billable' ? { abrechenbar: '#22A06B', 'nicht abrechenbar': '#E56910' } : null }));
+  data.offset = offset;
+  data.from = data.days[0].date;
+  data.to = data.days[data.days.length - 1].date;
+  return data;
+}
+
 export async function invoke(name, payload) {
   window.__calls = (window.__calls || []).concat([[name, payload]]);
   await new Promise((r) => setTimeout(r, 150));
   switch (name) {
     case 'getData':
-      return { ok: true, fromCache: false, cachedAt: Date.now(), data: payload.mode === 'flex' ? flex : last7 };
+      return { ok: true, fromCache: false, cachedAt: Date.now(), data: mockPeriod(payload.mode === 'flex' ? flex : last7, payload.offset || 0) };
+    // Admin-Seite (dev/admin.html)
+    case 'getSettings':
+      return { ok: true, settings: { low: 80, high: 120, cacheMinutes: 5, mapping: {}, dimensions: DIMENSIONS, tempoToken: '••••abcd', tbApiKey: '••••wxyz' } };
+    case 'listTbUsers':
+      return { ok: true, users: [{ id: '1', name: 'Muster, Max' }] };
+    case 'listDimensionSources':
+      return { ok: true,
+        system: [{ id: 'components', name: 'Komponenten' }, { id: 'labels', name: 'Labels' }, { id: 'priority', name: 'Priorität' }, { id: 'status', name: 'Status' }],
+        custom: [{ id: 'customfield_10001', name: 'Kunde' }, { id: 'customfield_10002', name: 'Abrechnungsart' }],
+        attributes: [{ key: '_Kostenstelle_', name: 'Kostenstelle' }] };
+    case 'saveSettings':
+      window.__saved = payload;
+      return { ok: true };
+    case 'getDimensions':
+      return { ok: true, dimensions: DIMENSIONS.map((d) => ({ id: d.id, label: d.label })) };
     case 'updateWorklog':
       return { ok: true, seconds: payload.seconds };
     case 'createWorklog':

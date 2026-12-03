@@ -24,28 +24,75 @@ export const fmtDate = (ymd) => `${ymd.slice(8, 10)}.${ymd.slice(5, 7)}.`;
 const RANGE_LABEL = { last7: 'letzte 7 Tage', week: 'aktuelle Woche', month: 'aktueller Monat' };
 const WEEKEND_LABEL = { skip: ' · ohne Wochenenden', skipEmpty: ' · leere Wochenenden ausgeblendet', all: '' };
 
-export function rangeLabel(data) {
-  const r = data.mode === 'flex' ? `letzte ${data.flexDays} Tage` : RANGE_LABEL[data.mode] || '';
-  return `${r}${WEEKEND_LABEL[data.weekends] || ''}`;
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+
+/** Zeitraum in Worten; beim Blättern (offset > 0) mit konkreten Daten */
+export function periodLabel(data) {
+  if (!data.offset) return data.mode === 'flex' ? `letzte ${data.flexDays} Tage` : RANGE_LABEL[data.mode] || '';
+  const from = data.from || (data.days[0] && data.days[0].date) || '';
+  const to = data.to || (data.days.length && data.days[data.days.length - 1].date) || '';
+  if (data.mode === 'month' && from) return `${MONTHS[Number(from.slice(5, 7)) - 1]} ${from.slice(0, 4)}`;
+  const span = from && to ? `${fmtDate(from)}–${fmtDate(to)}${to.slice(0, 4)}` : '';
+  if (data.mode === 'week') return `Woche ${span}`;
+  return `${data.mode === 'flex' ? data.flexDays : 7} Tage ${span}`;
 }
 
-/** Farbe je Projekt oder Ticket, stabil nach Gesamtstunden sortiert. */
-export function buildGroups(days, colorBy) {
+export function rangeLabel(data) {
+  return `${periodLabel(data)}${WEEKEND_LABEL[data.weekends] || ''}`;
+}
+
+/** Aufteilungen: Projekt und Ticket immer, dazu die vom Admin freigegebenen Dimensionen */
+export const BUILTIN_GROUPINGS = [['project', 'Jira-Projekt'], ['ticket', 'Ticket (Story)']];
+
+export function groupingOptions(dimensions) {
+  return [...BUILTIN_GROUPINGS, ...(dimensions || []).map((d) => [d.id, d.label])];
+}
+
+/** Gewählte Aufteilung, falls (noch) vorhanden – sonst Projekt */
+export function normColorBy(c, dimensions) {
+  return groupingOptions(dimensions).some(([k]) => k === c) ? c : 'project';
+}
+
+const NONE_KEY = '~none'; // Gruppe „ohne …“ (kein Wert)
+const dimOf = (data, id) => (data && data.dimensions ? data.dimensions.find((d) => d.id === id) : null) || null;
+
+/**
+ * Teilt einen Jira-Abschnitt (Ticket an einem Tag) in farbige Stücke auf.
+ * Meist genau ein Stück; eine Dimension kann ein Ticket auch teilen (z. B. abrechenbar + nicht abrechenbar).
+ */
+export function segmentParts(seg, colorBy, dim) {
+  if (colorBy === 'ticket') return [{ key: seg.issueKey, label: `${seg.issueKey} ${seg.issueSummary}`, hours: seg.hours }];
+  if (!dim) return [{ key: seg.projectKey, label: `${seg.projectKey} – ${seg.projectName}`, hours: seg.hours }];
+  const vals = (seg.dims && seg.dims[dim.id]) || [];
+  if (!vals.length) return [{ key: NONE_KEY, label: `ohne ${dim.label}`, hours: seg.hours }];
+  return vals.map((v) => (v.value == null
+    ? { key: NONE_KEY, label: `ohne ${dim.label}`, hours: v.hours }
+    : { key: v.value, label: v.value, hours: v.hours }));
+}
+
+/** Farbe je Gruppe, stabil nach Gesamtstunden sortiert („ohne …“ immer grau). */
+export function buildGroups(days, colorBy, dim = null) {
   const totals = new Map();
   for (const d of days) {
     for (const s of d.segments) {
-      const key = colorBy === 'ticket' ? s.issueKey : s.projectKey;
-      const label = colorBy === 'ticket' ? `${s.issueKey} ${s.issueSummary}` : `${s.projectKey} – ${s.projectName}`;
-      const g = totals.get(key) || { key, label, hours: 0 };
-      g.hours += s.hours;
-      totals.set(key, g);
+      for (const p of segmentParts(s, colorBy, dim)) {
+        const g = totals.get(p.key) || { key: p.key, label: p.label, hours: 0 };
+        g.hours += p.hours;
+        totals.set(p.key, g);
+      }
     }
   }
   const sorted = [...totals.values()].sort((a, b) => b.hours - a.hours);
+  const fixed = (dim && dim.colors) || {};
   const limit = PALETTE.length - 1;
-  sorted.forEach((g, i) => {
-    if (sorted.length > PALETTE.length && i >= limit) { g.color = OTHER; g.other = true; } else g.color = PALETTE[i];
+  let n = 0;
+  sorted.forEach((g) => {
+    if (g.key === NONE_KEY) { g.color = OTHER; return; }
+    if (fixed[g.key]) { g.color = fixed[g.key]; return; }
+    if (sorted.length > PALETTE.length && n >= limit) { g.color = OTHER; g.other = true; } else g.color = PALETTE[n];
+    n += 1;
   });
+  sorted.forEach((g, i) => { g.rank = i; });
   return new Map(sorted.map((g) => [g.key, g]));
 }
 
@@ -91,6 +138,7 @@ function header(data, meta, kind) {
   h += `<div class="muted">${esc(rangeLabel(data))} · Jira ${fmtH(data.totals.jiraHours)} h von ${fmtH(data.totals.tbHours)} h Timebutler</div>`;
   h += `${liveLine(data)}</div>`;
   h += `<div class="actions"><span class="muted">${esc(meta || '')}</span>`;
+  if (data.offset) h += '<button id="navtoday" type="button" title="Zurück zum aktuellen Zeitraum">Heute</button>';
   if (kind === 'hours') h += '<button id="book" type="button" class="primary" title="Offene Zeit in Tempo nachtragen">Zeiten ergänzen</button>';
   h += '<button id="refresh" type="button">Aktualisieren</button></div></div>';
   return h;
@@ -117,7 +165,7 @@ function absenceText(d, cx, yy, compact) {
 }
 
 /** Stunden-Diagramm: Timebutler-Balken hinten, Jira gestapelt davor, rote Linie bei low % */
-export function hoursChart(data, colorBy, groups, width) {
+export function hoursChart(data, colorBy, groups, width, dim = null) {
   const days = data.days;
   const th = data.thresholds;
   const W = Math.max(320, width); const H = 280; const L = 40; const R = 8; const T = 26; const B = 40;
@@ -155,14 +203,17 @@ export function hoursChart(data, colorBy, groups, width) {
         s += `<rect class="tblive" x="${x0 + (cw - tbw) / 2}" y="${ly0}" width="${tbw}" height="${lh}" rx="2" data-tb="${i}" fill="url(#liveHatch)"><title>Stempeluhr läuft: ${fmtH(d.tbLiveHours)} h bisher</title></rect>`;
       }
     }
+    // Stapel je Tag: Stücke nach Gruppen-Rang sortiert, damit gleiche Farben an jedem Tag gleich liegen
+    const parts = [];
+    d.segments.forEach((seg, j) => segmentParts(seg, colorBy, dim).forEach((p) => parts.push({ ...p, seg, j })));
+    parts.sort((a, b) => groups.get(a.key).rank - groups.get(b.key).rank || b.hours - a.hours);
     let acc = 0;
-    d.segments.forEach((seg, j) => {
-      const key = colorBy === 'ticket' ? seg.issueKey : seg.projectKey;
-      const g = groups.get(key);
-      const y1 = y(acc + seg.hours);
+    parts.forEach((p) => {
+      const g = groups.get(p.key);
+      const y1 = y(acc + p.hours);
       const hgt = y(acc) - y1;
-      s += `<rect class="seg" data-seg="${i}:${j}" data-issue="${esc(seg.issueKey)}" data-group="${esc(key)}" x="${x0 + (cw - jw) / 2}" y="${y1}" width="${jw}" height="${Math.max(hgt, 1)}" fill="${g.color}"/>`;
-      acc += seg.hours;
+      s += `<rect class="seg" data-seg="${i}:${p.j}" data-issue="${esc(p.seg.issueKey)}" data-group="${esc(p.key)}" x="${x0 + (cw - jw) / 2}" y="${y1}" width="${jw}" height="${Math.max(hgt, 1)}" fill="${g.color}"/>`;
+      acc += p.hours;
     });
     if (d.tbHours > 0) {
       const ly = y((d.tbHours * th.low) / 100);
@@ -271,19 +322,40 @@ export function gapChips(data, activeDate) {
     title="${fmtStep(d.gapFull * 3600)} fehlen bis 100 %${d.gapLow >= 5 / 60 ? `, ${fmtStep(d.gapLow * 3600)} bis ${th.low} %` : ''}">${d.weekday} ${fmtDate(d.date)} · <b>${fmtStep(d.gapFull * 3600)}</b></button>`).join('')}</div>`;
 }
 
+const NAV_W = 26; // Breite je Blätter-Pfeil links/rechts neben dem Diagramm
+
+function navButton(dir, data, loading) {
+  const back = dir === 'prev';
+  const disabled = loading || (!back && !data.offset);
+  const title = back ? 'Früherer Zeitraum (←)' : data.offset ? 'Späterer Zeitraum (→)' : 'Aktueller Zeitraum';
+  return `<button type="button" class="navbtn ${dir}" data-nav="${dir}" title="${title}" aria-label="${title}" ${disabled ? 'disabled' : ''}>${back ? '‹' : '›'}</button>`;
+}
+
+/** Nur das Diagramm (SVG) – wird bei Größenänderung allein neu gezeichnet */
+export function chartHtml(kind, data, cfg, width) {
+  const w = width - 2 * NAV_W;
+  if (kind === 'quota') return quotaChart(data, w);
+  const colorBy = normColorBy(cfg.colorBy, data.dimensions);
+  const dim = dimOf(data, colorBy);
+  return hoursChart(data, colorBy, buildGroups(data.days, colorBy, dim), w, dim);
+}
+
+function chartWrap(kind, data, cfg, width, loading) {
+  return `<div class="chartwrap">${navButton('prev', data, loading)}<div class="chartbox">${chartHtml(kind, data, cfg, width)}</div>${navButton('next', data, loading)}</div>`;
+}
+
 /** Komplettes Gadget. kind: "hours" | "quota" */
-export function renderReport(kind, data, cfg, meta, width) {
+export function renderReport(kind, data, cfg, meta, width, loading = false) {
   let h = header(data, meta, kind);
   if (kind === 'quota') {
     const display = cfg.display || 'both';
-    if (display !== 'numbers') h += quotaChart(data, width);
+    if (display !== 'numbers') h += chartWrap(kind, data, cfg, width, loading);
+    else h += `<div class="navrow">${navButton('prev', data, loading)}<span class="muted">${esc(periodLabel(data))}</span>${navButton('next', data, loading)}</div>`;
     if (display !== 'bars') h += quotaTable(data);
   } else {
-    const colorBy = cfg.colorBy === 'ticket' ? 'ticket' : 'project';
-    const groups = buildGroups(data.days, colorBy);
-    h += '<div class="chartwrap">';
-    h += hoursChart(data, colorBy, groups, width);
-    h += '</div>';
+    const colorBy = normColorBy(cfg.colorBy, data.dimensions);
+    const groups = buildGroups(data.days, colorBy, dimOf(data, colorBy));
+    h += chartWrap(kind, data, cfg, width, loading);
     if (!cfg.hideLegend) {
       h += legend(data, groups);
       h += '<p class="muted small">Tipp: Mauszeiger auf einen Abschnitt zeigt Details · Klick öffnet das Ticket · Rechtsklick: Gebuchte Zeit anpassen · Klick auf einen Tag: Zeit ergänzen</p>';

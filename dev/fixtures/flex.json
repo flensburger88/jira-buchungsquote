@@ -17,6 +17,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 7200,
+     "dims": {},
      "worklogs": [
       {
        "id": 1003,
@@ -33,6 +34,7 @@
      "projectKey": "OPS",
      "projectName": "Betrieb",
      "seconds": 4500,
+     "dims": {},
      "worklogs": [
       {
        "id": 1002,
@@ -49,6 +51,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 1800,
+     "dims": {},
      "worklogs": [
       {
        "id": 1000,
@@ -65,6 +68,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 1800,
+     "dims": {},
      "worklogs": [
       {
        "id": 1001,
@@ -81,6 +85,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 900,
+     "dims": {},
      "worklogs": [
       {
        "id": 1004,
@@ -114,6 +119,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 11700,
+     "dims": {},
      "worklogs": [
       {
        "id": 1006,
@@ -148,6 +154,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 10800,
+     "dims": {},
      "worklogs": [
       {
        "id": 1008,
@@ -176,6 +183,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 7200,
+     "dims": {},
      "worklogs": [
       {
        "id": 1012,
@@ -192,6 +200,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 6300,
+     "dims": {},
      "worklogs": [
       {
        "id": 1005,
@@ -214,6 +223,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 3600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1013,
@@ -230,6 +240,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 1800,
+     "dims": {},
      "worklogs": [
       {
        "id": 1011,
@@ -259,6 +270,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 9900,
+     "dims": {},
      "worklogs": [
       {
        "id": 1023,
@@ -281,6 +293,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 6300,
+     "dims": {},
      "worklogs": [
       {
        "id": 1018,
@@ -303,6 +316,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 6300,
+     "dims": {},
      "worklogs": [
       {
        "id": 1020,
@@ -319,6 +333,7 @@
      "projectKey": "OPS",
      "projectName": "Betrieb",
      "seconds": 5400,
+     "dims": {},
      "worklogs": [
       {
        "id": 1017,
@@ -335,6 +350,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 5400,
+     "dims": {},
      "worklogs": [
       {
        "id": 1021,
@@ -351,6 +367,7 @@
      "projectKey": "OPS",
      "projectName": "Betrieb",
      "seconds": 900,
+     "dims": {},
      "worklogs": [
       {
        "id": 1022,
@@ -380,6 +397,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 7200,
+     "dims": {},
      "worklogs": [
       {
        "id": 1026,
@@ -396,6 +414,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 6300,
+     "dims": {},
      "worklogs": [
       {
        "id": 1025,
@@ -412,6 +431,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 3600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1027,
@@ -428,6 +448,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 2700,
+     "dims": {},
      "worklogs": [
       {
        "id": 1028,
@@ -481,6 +502,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 6300,
+     "dims": {},
      "worklogs": [
       {
        "id": 1031,
@@ -503,6 +525,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 5400,
+     "dims": {},
      "worklogs": [
       {
        "id": 1034,
@@ -519,6 +542,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 4500,
+     "dims": {},
      "worklogs": [
       {
        "id": 1029,
@@ -535,6 +559,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 4500,
+     "dims": {},
      "worklogs": [
       {
        "id": 1030,
@@ -551,6 +576,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 2700,
+     "dims": {},
      "worklogs": [
       {
        "id": 1033,
@@ -580,6 +606,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 10800,
+     "dims": {},
      "worklogs": [
       {
        "id": 1038,
@@ -608,6 +635,7 @@
      "projectKey": "OPS",
      "projectName": "Betrieb",
      "seconds": 8100,
+     "dims": {},
      "worklogs": [
       {
        "id": 1037,
@@ -636,6 +664,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 6300,
+     "dims": {},
      "worklogs": [
       {
        "id": 1036,
@@ -658,6 +687,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 6300,
+     "dims": {},
      "worklogs": [
       {
        "id": 1045,
@@ -680,6 +710,7 @@
      "projectKey": "OPS",
      "projectName": "Betrieb",
      "seconds": 4500,
+     "dims": {},
      "worklogs": [
       {
        "id": 1042,
@@ -696,6 +727,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 1800,
+     "dims": {},
      "worklogs": [
       {
        "id": 1035,
@@ -725,6 +757,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 7200,
+     "dims": {},
      "worklogs": [
       {
        "id": 1049,
@@ -741,6 +774,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 6300,
+     "dims": {},
      "worklogs": [
       {
        "id": 1048,
@@ -757,6 +791,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 3600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1047,
@@ -773,6 +808,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 3600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1050,
@@ -802,6 +838,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 11700,
+     "dims": {},
      "worklogs": [
       {
        "id": 1051,
@@ -824,6 +861,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 4500,
+     "dims": {},
      "worklogs": [
       {
        "id": 1056,
@@ -840,6 +878,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 3600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1053,
@@ -909,6 +948,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 7200,
+     "dims": {},
      "worklogs": [
       {
        "id": 1057,
@@ -976,6 +1016,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 7200,
+     "dims": {},
      "worklogs": [
       {
        "id": 1062,
@@ -992,6 +1033,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 7200,
+     "dims": {},
      "worklogs": [
       {
        "id": 1063,
@@ -1008,6 +1050,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 6300,
+     "dims": {},
      "worklogs": [
       {
        "id": 1059,
@@ -1024,6 +1067,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 3600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1060,
@@ -1040,6 +1084,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 3600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1065,
@@ -1056,6 +1101,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 1800,
+     "dims": {},
      "worklogs": [
       {
        "id": 1061,
@@ -1072,6 +1118,7 @@
      "projectKey": "OPS",
      "projectName": "Betrieb",
      "seconds": 900,
+     "dims": {},
      "worklogs": [
       {
        "id": 1064,
@@ -1101,6 +1148,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 7200,
+     "dims": {},
      "worklogs": [
       {
        "id": 1066,
@@ -1123,6 +1171,7 @@
      "projectKey": "OPS",
      "projectName": "Betrieb",
      "seconds": 3600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1067,
@@ -1139,6 +1188,7 @@
      "projectKey": "OPS",
      "projectName": "Betrieb",
      "seconds": 3600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1069,
@@ -1161,6 +1211,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 900,
+     "dims": {},
      "worklogs": [
       {
        "id": 1068,
@@ -1177,6 +1228,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 900,
+     "dims": {},
      "worklogs": [
       {
        "id": 1070,
@@ -1206,6 +1258,7 @@
      "projectKey": "OPS",
      "projectName": "Betrieb",
      "seconds": 9900,
+     "dims": {},
      "worklogs": [
       {
        "id": 1073,
@@ -1228,6 +1281,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 9900,
+     "dims": {},
      "worklogs": [
       {
        "id": 1075,
@@ -1250,6 +1304,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 6300,
+     "dims": {},
      "worklogs": [
       {
        "id": 1074,
@@ -1266,6 +1321,7 @@
      "projectKey": "OPS",
      "projectName": "Betrieb",
      "seconds": 5400,
+     "dims": {},
      "worklogs": [
       {
        "id": 1078,
@@ -1282,6 +1338,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 3600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1076,
@@ -1298,6 +1355,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 1800,
+     "dims": {},
      "worklogs": [
       {
        "id": 1080,
@@ -1351,6 +1409,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 13500,
+     "dims": {},
      "worklogs": [
       {
        "id": 1081,
@@ -1373,6 +1432,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 8100,
+     "dims": {},
      "worklogs": [
       {
        "id": 1082,
@@ -1395,6 +1455,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 5400,
+     "dims": {},
      "worklogs": [
       {
        "id": 1084,
@@ -1424,6 +1485,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 6300,
+     "dims": {},
      "worklogs": [
       {
        "id": 1087,
@@ -1440,6 +1502,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 5400,
+     "dims": {},
      "worklogs": [
       {
        "id": 1088,
@@ -1456,6 +1519,7 @@
      "projectKey": "OPS",
      "projectName": "Betrieb",
      "seconds": 3600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1089,
@@ -1472,6 +1536,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 3600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1090,
@@ -1488,6 +1553,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 900,
+     "dims": {},
      "worklogs": [
       {
        "id": 1086,
@@ -1517,6 +1583,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 12600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1092,
@@ -1545,6 +1612,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 7200,
+     "dims": {},
      "worklogs": [
       {
        "id": 1094,
@@ -1567,6 +1635,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 3600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1091,
@@ -1583,6 +1652,7 @@
      "projectKey": "OPS",
      "projectName": "Betrieb",
      "seconds": 1800,
+     "dims": {},
      "worklogs": [
       {
        "id": 1093,
@@ -1612,6 +1682,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 7200,
+     "dims": {},
      "worklogs": [
       {
        "id": 1099,
@@ -1628,6 +1699,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 5400,
+     "dims": {},
      "worklogs": [
       {
        "id": 1101,
@@ -1644,6 +1716,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 2700,
+     "dims": {},
      "worklogs": [
       {
        "id": 1100,
@@ -1666,6 +1739,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 900,
+     "dims": {},
      "worklogs": [
       {
        "id": 1098,
@@ -1695,6 +1769,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 5400,
+     "dims": {},
      "worklogs": [
       {
        "id": 1105,
@@ -1711,6 +1786,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 4500,
+     "dims": {},
      "worklogs": [
       {
        "id": 1103,
@@ -1727,6 +1803,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 4500,
+     "dims": {},
      "worklogs": [
       {
        "id": 1106,
@@ -1743,6 +1820,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 1800,
+     "dims": {},
      "worklogs": [
       {
        "id": 1104,
@@ -1759,6 +1837,7 @@
      "projectKey": "OPS",
      "projectName": "Betrieb",
      "seconds": 1800,
+     "dims": {},
      "worklogs": [
       {
        "id": 1107,
@@ -1812,6 +1891,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 6300,
+     "dims": {},
      "worklogs": [
       {
        "id": 1109,
@@ -1834,6 +1914,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 6300,
+     "dims": {},
      "worklogs": [
       {
        "id": 1111,
@@ -1856,6 +1937,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 4500,
+     "dims": {},
      "worklogs": [
       {
        "id": 1108,
@@ -1872,6 +1954,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 1800,
+     "dims": {},
      "worklogs": [
       {
        "id": 1112,
@@ -1888,6 +1971,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 900,
+     "dims": {},
      "worklogs": [
       {
        "id": 1113,
@@ -1917,6 +2001,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 12600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1115,
@@ -1951,6 +2036,7 @@
      "projectKey": "SUP",
      "projectName": "Support",
      "seconds": 9000,
+     "dims": {},
      "worklogs": [
       {
        "id": 1119,
@@ -1973,6 +2059,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 7200,
+     "dims": {},
      "worklogs": [
       {
        "id": 1122,
@@ -1989,6 +2076,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 5400,
+     "dims": {},
      "worklogs": [
       {
        "id": 1116,
@@ -2024,6 +2112,7 @@
      "projectKey": "ORG",
      "projectName": "Organisation",
      "seconds": 9000,
+     "dims": {},
      "worklogs": [
       {
        "id": 1124,
@@ -2046,6 +2135,7 @@
      "projectKey": "OPS",
      "projectName": "Betrieb",
      "seconds": 6300,
+     "dims": {},
      "worklogs": [
       {
        "id": 1127,
@@ -2068,6 +2158,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 3600,
+     "dims": {},
      "worklogs": [
       {
        "id": 1126,
@@ -2090,6 +2181,7 @@
      "projectKey": "DEV",
      "projectName": "Entwicklung",
      "seconds": 900,
+     "dims": {},
      "worklogs": [
       {
        "id": 1130,

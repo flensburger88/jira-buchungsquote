@@ -1,5 +1,5 @@
 import { view, invoke, router } from '@forge/bridge';
-import { renderReport, esc, fmtH, fmtDate, gapChips, gapDays } from './chart.js';
+import { renderReport, chartHtml, esc, fmtH, fmtDate, gapChips, gapDays, groupingOptions, normColorBy } from './chart.js';
 import { parseDuration } from './duration.mjs';
 import { showBooking, moveRow } from './booking.js';
 
@@ -11,10 +11,20 @@ let cfg = DEFAULT_CFG;
 let siteUrl = '';
 let last = null; // { data, meta }
 let lastWidth = 0;
+let offset = 0; // Blättern: 0 = aktueller Zeitraum, 1 = einer davor … (nicht gespeichert)
+let loadSeq = 0; // nur die Antwort der letzten Anfrage zählt (schnelles Klicken auf die Pfeile)
 
 // ---------- Konfiguration ----------
 
-function renderEdit() {
+async function renderEdit() {
+  // freigegebene Gruppierungen holen; schlägt das fehl, bleibt die gespeicherte Wahl wählbar
+  let dims = [];
+  try {
+    const r = await invoke('getDimensions');
+    if (r.ok) dims = r.dimensions;
+  } catch (e) { /* nur Projekt/Ticket */ }
+  const opts = groupingOptions(dims);
+  if (cfg.colorBy && !opts.some(([k]) => k === cfg.colorBy)) opts.push([cfg.colorBy, '(nicht mehr freigegeben)']);
   const chk = (name, val) => (String(cfg[name]) === val ? 'checked' : '');
   const kindSpecific = kind === 'quota'
     ? `<fieldset><legend>Darstellung</legend>
@@ -22,9 +32,9 @@ function renderEdit() {
         <label><input type="radio" name="display" value="numbers" ${chk('display', 'numbers')}> nur Zahlen (Tabelle)</label>
         <label><input type="radio" name="display" value="both" ${chk('display', 'both')}> beides</label>
       </fieldset>`
-    : `<fieldset><legend>Farbe der Jira-Balken</legend>
-        <label><input type="radio" name="colorBy" value="project" ${chk('colorBy', 'project')}> je Jira-Projekt</label>
-        <label><input type="radio" name="colorBy" value="ticket" ${chk('colorBy', 'ticket')}> je Jira-Ticket</label>
+    : `<fieldset><legend>Farbe der Jira-Balken (Aufteilung)</legend>
+        <select name="colorBy">${opts.map(([k, label]) => `<option value="${esc(k)}" ${(cfg.colorBy || 'project') === k ? 'selected' : ''}>nach ${esc(label)}</option>`).join('')}</select>
+        <p class="muted small">Weitere Gruppierungen (z. B. Kunde, Abrechenbarkeit, Status) gibt ein Jira-Admin unter „Buchungsquote – Einstellungen“ frei.</p>
       </fieldset>
       <fieldset><legend>Anzeige</legend>
         <label><input type="checkbox" name="hideLegend" value="1" ${cfg.hideLegend ? 'checked' : ''}> Legende und Hinweise unter dem Diagramm ausblenden</label>
@@ -56,7 +66,7 @@ function renderEdit() {
       weekends: f.get('weekends'),
     };
     if (kind === 'quota') out.display = f.get('display');
-    else { out.colorBy = f.get('colorBy'); out.hideLegend = f.get('hideLegend') === '1'; }
+    else { out.colorBy = String(f.get('colorBy') || 'project'); out.hideLegend = f.get('hideLegend') === '1'; }
     view.submit(out);
   });
   document.getElementById('cancel').addEventListener('click', () => view.close());
@@ -72,8 +82,10 @@ function draw() {
   releaseOverlay();
   app.innerHTML = `${renderReport(kind, last.data, cfg, last.meta, lastWidth)}<div id="editor"></div>`;
   document.getElementById('refresh').addEventListener('click', () => load(true));
+  wireNav();
   if (kind === 'hours') {
-    wireSegments();
+    wireChart();
+    wireLegend();
     document.getElementById('book').addEventListener('click', () => {
       const ed = document.getElementById('editor');
       if (ed.classList.contains('ovl') && ed.querySelector('.booking')) { closeEditor(); return; }
@@ -95,15 +107,51 @@ function defaultBookingDay() {
   return g.length ? g[g.length - 1].d : null;
 }
 
+/**
+ * Nur das Diagramm neu zeichnen (Breitenänderung). Kopfzeile, Legende und vor allem ein offenes
+ * Overlay („Zeiten ergänzen“, „Zeit anpassen“) bleiben erhalten. Früher wurde hier alles neu
+ * gerendert: Öffnete sich das Overlay, wuchs das Gadget, der Browser blendete kurz eine
+ * Scrollleiste ein (Edge/Windows: 17 px schmaler), das löste ein Neuzeichnen aus und das Overlay
+ * verschwand sofort wieder.
+ */
+function redrawChart() {
+  if (!last) return;
+  const box = app.querySelector('.chartbox');
+  if (!box) { draw(); return; }
+  lastWidth = width();
+  box.innerHTML = chartHtml(kind, last.data, cfg, lastWidth);
+  if (kind === 'hours') {
+    wireChart();
+    if (moveMode) chartPick.start(moveMode); // Ziel-Tag-Auswahl am neuen SVG fortsetzen
+  }
+}
+
+function setOffset(n) {
+  const next = Math.min(Math.max(n, 0), 104);
+  if (next === offset) return;
+  offset = next;
+  closeEditor();
+  app.querySelectorAll('[data-nav], #navtoday').forEach((b) => { b.disabled = true; });
+  load(false);
+}
+
+function wireNav() {
+  app.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => setOffset(offset + (b.getAttribute('data-nav') === 'prev' ? 1 : -1))));
+  const t = document.getElementById('navtoday');
+  if (t) t.addEventListener('click', () => setOffset(0));
+}
+
 async function load(force) {
+  const seq = ++loadSeq;
   const btn = document.getElementById('refresh');
   if (btn) { btn.disabled = true; btn.textContent = 'Lade …'; }
   let res;
   try {
-    res = await invoke('getData', { mode: cfg.mode, days: cfg.days, weekends: cfg.weekends, force });
+    res = await invoke('getData', { mode: cfg.mode, days: cfg.days, weekends: cfg.weekends, offset, force });
   } catch (e) {
     res = { ok: false, error: e.message || String(e) };
   }
+  if (seq !== loadSeq) return; // inzwischen weitergeblättert
   if (!res.ok) {
     last = null;
     app.innerHTML = `<div class="error">${esc(res.error)}</div><p><button id="refresh" type="button">Erneut versuchen</button></p>`;
@@ -159,10 +207,25 @@ function showTip(hit, ev) {
   tip.innerHTML = `<div class="tip-h"><b>${fmtH(seg.hours)} h</b> <span class="muted">(${share} % der Jira-Zeit am ${day.weekday} ${fmtDate(day.date)})</span></div>
     <div class="tip-key">${esc(seg.issueKey)} ${esc(seg.issueSummary)}</div>
     <div class="muted">${esc(seg.projectName)}</div>
+    ${dimNotes(seg)}
     ${wl ? `<ul>${wl}</ul>` : ''}
     <div class="muted small">${openable(seg) ? 'Klick: Ticket in neuem Tab · ' : ''}Rechtsklick: Zeit anpassen</div>`;
   tip.style.display = 'block';
   place(tip, ev);
+}
+
+/** Werte der freigegebenen Dimensionen für diesen Abschnitt (bei mehreren Werten mit Stunden) */
+function dimNotes(seg) {
+  const dims = (last && last.data.dimensions) || [];
+  const rows = dims.map((d) => {
+    const vals = (seg.dims && seg.dims[d.id]) || [];
+    if (!vals.length) return '';
+    const txt = vals.length === 1
+      ? esc(vals[0].value == null ? '–' : vals[0].value)
+      : vals.map((v) => `${esc(v.value == null ? '–' : v.value)} ${fmtH(v.hours)} h`).join(' · ');
+    return `<div class="muted">${esc(d.label)}: ${txt}</div>`;
+  }).join('');
+  return rows;
 }
 
 function hideTip() { tip.style.display = 'none'; }
@@ -220,7 +283,7 @@ function focusSegments(svg, attr, value) {
   svg.querySelectorAll('.seg').forEach((n) => n.classList.toggle('same', Boolean(value) && n.getAttribute(attr) === value));
 }
 
-function wireSegments() {
+function wireChart() {
   const svg = app.querySelector('.chartwrap svg');
   if (!svg) return;
   svg.addEventListener('mousemove', (ev) => {
@@ -296,10 +359,14 @@ function wireSegments() {
       if (act === 'book') openBooking(day);
     };
   });
-  // Legende: Hover hebt die Gruppe im Diagramm hervor
+}
+
+/** Legende: Hover hebt die Gruppe im Diagramm hervor (SVG erst beim Ereignis holen – es wird bei Resize ersetzt) */
+function wireLegend() {
+  const svg = () => app.querySelector('.chartwrap svg');
   app.querySelectorAll('.legend .item[data-key]').forEach((it) => {
-    it.addEventListener('mouseenter', () => focusSegments(svg, 'data-group', it.getAttribute('data-key')));
-    it.addEventListener('mouseleave', () => focusSegments(svg, 'data-group', null));
+    it.addEventListener('mouseenter', () => { if (svg()) focusSegments(svg(), 'data-group', it.getAttribute('data-key')); });
+    it.addEventListener('mouseleave', () => { if (svg()) focusSegments(svg(), 'data-group', null); });
   });
 }
 
@@ -348,6 +415,14 @@ function todayYmd() {
 
 document.addEventListener('click', (ev) => { if (!menu.contains(ev.target)) hideMenu(); });
 document.addEventListener('keydown', (ev) => {
+  // ←/→ blättern, solange kein Eingabefeld/Overlay aktiv ist
+  const ed = document.getElementById('editor');
+  if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && last && !moveMode
+    && !/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target && ev.target.tagName) || '')
+    && !(ed && ed.classList.contains('ovl'))) {
+    setOffset(offset + (ev.key === 'ArrowLeft' ? 1 : -1));
+    return;
+  }
   if (ev.key !== 'Escape') return;
   hideMenu();
   hideTip();
@@ -418,6 +493,6 @@ function showEditor({ day, seg }) {
   let t;
   new ResizeObserver(() => {
     clearTimeout(t);
-    t = setTimeout(() => { if (last && Math.abs(width() - lastWidth) > 4) draw(); }, 150);
+    t = setTimeout(() => { if (last && Math.abs(width() - lastWidth) > 4) redrawChart(); }, 150);
   }).observe(document.body);
 })();

@@ -24,11 +24,17 @@ async function fetchUserWorklogs(fetchFn, token, accountId, from, to) {
     if (!res.ok) throw await failText(res, 'Tempo');
     const data = await res.json();
     for (const w of data.results || []) {
+      const seconds = w.timeSpentSeconds || 0;
+      const attributes = {};
+      for (const a of (w.attributes && w.attributes.values) || []) if (a.value != null && a.value !== '') attributes[a.key] = a.value;
       result.push({
         id: w.tempoWorklogId,
         date: w.startDate,
         startTime: w.startTime ? w.startTime.slice(0, 5) : null,
-        seconds: w.timeSpentSeconds || 0,
+        seconds,
+        // fehlt der Wert, gilt die Buchung als voll abrechenbar (Tempo-Standard)
+        billableSeconds: w.billableSeconds == null ? seconds : w.billableSeconds,
+        attributes, // Tempo-Arbeitsattribute {key: value}, u. a. _Account_
         description: w.description || '',
         issueId: w.issue && w.issue.id,
       });
@@ -95,9 +101,24 @@ async function fetchUserSchedule(fetchFn, token, accountId, from, to) {
   return (await res.json()).results || [];
 }
 
+/** Tempo-Account -> {name, customer}; null, wenn nicht lesbar */
+async function fetchAccount(fetchFn, token, key) {
+  const res = await fetchFn(`${BASE}/accounts/${encodeURIComponent(key)}`, { headers: auth(token) });
+  if (!res.ok) return null;
+  const a = await res.json();
+  return { name: a.name || null, customer: (a.customer && a.customer.name) || null };
+}
+
+/** Tempo-Arbeitsattribute (für die Dimensions-Auswahl im Admin) */
+async function fetchWorkAttributes(fetchFn, token) {
+  const res = await fetchFn(`${BASE}/work-attributes?limit=100`, { headers: auth(token) });
+  if (!res.ok) throw await failText(res, 'Tempo-Arbeitsattribute');
+  return ((await res.json()).results || []).map((a) => ({ key: a.key, name: a.name, type: a.type }));
+}
+
 async function checkToken(fetchFn, token) {
   const res = await fetchFn(`${BASE}/work-attributes?limit=1`, { headers: auth(token) });
   return res.status;
 }
 
-module.exports = { fetchUserWorklogs, getWorklog, updateWorklog, createWorklog, fetchUserSchedule, checkToken };
+module.exports = { fetchUserWorklogs, getWorklog, updateWorklog, createWorklog, fetchUserSchedule, fetchAccount, fetchWorkAttributes, checkToken };

@@ -5,13 +5,14 @@ const api = require('@forge/api');
 const { kvs } = require('@forge/kvs');
 const { route, fetch } = api;
 const { aggregateRange } = require('./lib/aggregate');
-const { berlinToday, dayRange, addDays } = require('./lib/dates');
-const { fetchUserWorklogs, getWorklog, updateWorklog, createWorklog, fetchUserSchedule, checkToken } = require('./lib/tempo');
+const { berlinToday, dayRange, addDays, MAX_OFFSET } = require('./lib/dates');
+const { fetchUserWorklogs, getWorklog, updateWorklog, createWorklog, fetchUserSchedule, fetchAccount, fetchWorkAttributes, checkToken } = require('./lib/tempo');
+const { DEFAULT_DIMENSIONS, normalizeDimensions, jiraFieldsFor, needsAccounts, dimValues, dimColors } = require('./lib/dimensions');
 const { fetchUsers, fetchWorktime, fetchAbsenceRows, fetchClock, liveWorktime } = require('./lib/timebutler');
 const { absencesByDay, holidaysByDay } = require('./lib/absences');
 const { buildSuggestions, nextStartTime } = require('./lib/suggest');
 
-const DEFAULTS = { low: 80, high: 120, cacheMinutes: 5, mapping: {}, cacheVersion: 1 };
+const DEFAULTS = { low: 80, high: 120, cacheMinutes: 5, mapping: {}, cacheVersion: 1, dimensions: DEFAULT_DIMENSIONS };
 const TIMEOUT_MS = 12000;
 const ADMIN_GROUPS = new Set(['jira-administrators', 'site-admins', 'org-admins', 'administrators']);
 
@@ -68,8 +69,8 @@ async function resolveTbUser(accountId, tbApiKey, settings) {
   return null;
 }
 
-/** Issue-Ids -> {key, summary, projectKey, projectName} */
-async function lookupIssues(ids) {
+/** Issue-Ids -> {key, summary, projectKey, projectName, fields} (fields = Rohfelder für die Dimensionen) */
+async function lookupIssues(ids, extraFields = []) {
   const map = {};
   const unique = [...new Set(ids.filter(Boolean))];
   for (let i = 0; i < unique.length; i += 100) {
@@ -77,7 +78,7 @@ async function lookupIssues(ids) {
     const res = await api.asApp().requestJira(route`/rest/api/3/search/jql`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ jql: `id in (${chunk.join(',')})`, fields: ['summary', 'project'], maxResults: 100 }),
+      body: JSON.stringify({ jql: `id in (${chunk.join(',')})`, fields: [...new Set(['summary', 'project', ...extraFields])], maxResults: 100 }),
     });
     const data = await jiraJson(res, 'Jira-Suche');
     for (const is of data.issues || []) {
@@ -86,15 +87,31 @@ async function lookupIssues(ids) {
         summary: is.fields.summary,
         projectKey: is.fields.project.key,
         projectName: is.fields.project.name,
+        fields: is.fields,
       };
     }
   }
   return map;
 }
 
+/** Tempo-Account-Keys -> {name, customer}, 1 h im KVS zwischengespeichert */
+async function lookupAccounts(keys, tempoToken) {
+  const unique = [...new Set(keys.filter(Boolean))];
+  if (!unique.length) return {};
+  const cached = (await kvs.get('tempoAccounts')) || { ts: 0, map: {} };
+  const fresh = Date.now() - cached.ts < 60 * 60 * 1000;
+  const map = fresh ? { ...cached.map } : {};
+  const missing = unique.filter((k) => !(k in map));
+  if (!missing.length) return map;
+  const names = await Promise.all(missing.map((k) => fetchAccount(fetch, tempoToken, k).catch(() => null)));
+  missing.forEach((k, i) => { map[k] = names[i]; });
+  await kvs.set('tempoAccounts', { ts: fresh ? cached.ts : Date.now(), map });
+  return map;
+}
+
 async function loadData(accountId, opts, settings, secrets) {
   const today = berlinToday();
-  const days = dayRange(opts.mode, today, opts.days);
+  const days = dayRange(opts.mode, today, opts.days, opts.offset);
   const from = days[0];
   const to = days[days.length - 1];
 
@@ -125,10 +142,21 @@ async function loadData(accountId, opts, settings, secrets) {
   // Datensparsam: nur neutrale Bezeichnungen; Feiertage haben Vorrang
   const absences = { ...absencesByDay(absenceRows, tbUser.id, new Set(days)), ...holidaysByDay(schedule) };
 
-  const issues = await withTimeout(lookupIssues(worklogs.map((w) => w.issueId)), 'Jira-Issues');
+  const dims = settings.dimensions || [];
+  const [issues, accounts] = await Promise.all([
+    withTimeout(lookupIssues(worklogs.map((w) => w.issueId), jiraFieldsFor(dims)), 'Jira-Issues'),
+    needsAccounts(dims)
+      ? withTimeout(lookupAccounts(worklogs.map((w) => w.attributes && w.attributes._Account_), secrets.tempoToken), 'Tempo-Accounts')
+        .catch((e) => { console.warn('accounts', e.message); return {}; })
+      : {},
+  ]);
   const enriched = worklogs.map((w) => {
-    const is = issues[w.issueId] || { key: `#${w.issueId}`, summary: '(kein Zugriff)', projectKey: '?', projectName: 'Unbekannt' };
-    return { id: w.id, startTime: w.startTime, description: w.description, date: w.date, seconds: w.seconds, issueKey: is.key, issueSummary: is.summary, projectKey: is.projectKey, projectName: is.projectName };
+    const is = issues[w.issueId] || { key: `#${w.issueId}`, summary: '(kein Zugriff)', projectKey: '?', projectName: 'Unbekannt', fields: null };
+    return {
+      id: w.id, startTime: w.startTime, description: w.description, date: w.date, seconds: w.seconds,
+      issueKey: is.key, issueSummary: is.summary, projectKey: is.projectKey, projectName: is.projectName,
+      dims: Object.fromEntries(dims.map((d) => [d.id, dimValues(d, w, is.fields, accounts)])),
+    };
   });
 
   // „Jetzt“: die laufende Stempeluhr zählt als Timebutler-Zeit von heute
@@ -143,7 +171,9 @@ async function loadData(accountId, opts, settings, secrets) {
       result.live = { date: today, since: live.since, state: live.state, tbHours: d.tbHours, jiraHours: d.jiraHours };
     }
   }
-  return { ...result, mode: opts.mode, flexDays: opts.days, weekends: opts.weekends, from, to, tbUser: { name: `${tbUser.firstName} ${tbUser.lastName}`, via: tbUser.via } };
+  // Für die Anzeige: nur Id, Bezeichnung und feste Farben (Quelle bleibt auf dem Server)
+  result.dimensions = dims.map((d) => ({ id: d.id, label: d.label, colors: dimColors(d) }));
+  return { ...result, mode: opts.mode, flexDays: opts.days, offset: opts.offset, weekends: opts.weekends, from, to, tbUser: { name: `${tbUser.firstName} ${tbUser.lastName}`, via: tbUser.via } };
 }
 
 /** Darf der Nutzer auf diesem Ticket Zeit buchen? (asApp-Abfrage für genau diesen Nutzer) */
@@ -232,6 +262,16 @@ async function isJiraAdmin(accountId) {
 
 const gadget = new Resolver();
 
+/** Für die Gadget-Konfiguration: vom Admin freigegebene Gruppierungen */
+gadget.define('getDimensions', async () => {
+  try {
+    const s = await getSettings();
+    return { ok: true, dimensions: (s.dimensions || []).map((d) => ({ id: d.id, label: d.label })) };
+  } catch (e) {
+    return { ok: false, error: e.message || String(e) };
+  }
+});
+
 gadget.define('getData', async ({ payload, context }) => {
   // Datenschutz: accountId ausschließlich aus dem Forge-Kontext, nie aus dem Payload.
   const accountId = context.accountId;
@@ -241,6 +281,8 @@ gadget.define('getData', async ({ payload, context }) => {
     mode: ['last7', 'week', 'month', 'flex'].includes(p.mode) ? p.mode : 'last7',
     days: Math.min(Math.max(Math.round(Number(p.days)) || 14, 1), 62),
     weekends: ['all', 'skip', 'skipEmpty'].includes(p.weekends) ? p.weekends : 'all',
+    // Blättern in die Vergangenheit (0 = aktueller Zeitraum)
+    offset: Math.min(Math.max(Math.round(Number(p.offset)) || 0, 0), MAX_OFFSET),
   };
   const force = Boolean(p.force);
   try {
@@ -249,7 +291,7 @@ gadget.define('getData', async ({ payload, context }) => {
     if (!secrets.tempoToken || !secrets.tbApiKey) {
       return { ok: false, error: 'Die App ist noch nicht eingerichtet: Ein Jira-Admin muss unter Einstellungen → Apps → „Buchungsquote – Einstellungen“ den Tempo-Token und den Timebutler-API-Key hinterlegen.' };
     }
-    const cacheKey = `cache:${accountId}:${opts.mode}:${opts.mode === 'flex' ? opts.days : 0}:${opts.weekends}`;
+    const cacheKey = `cache:${accountId}:${opts.mode}:${opts.mode === 'flex' ? opts.days : 0}:${opts.weekends}:${opts.offset}`;
     const userVer = (await kvs.get(`uver:${accountId}`)) || 0;
     const maxAge = Math.max(0, Number(settings.cacheMinutes) || 0) * 60 * 1000;
     if (!force && maxAge > 0) {
@@ -420,7 +462,7 @@ admin.define('getSettings', adminOnly(async () => {
   return {
     ok: true,
     settings: {
-      low: s.low, high: s.high, cacheMinutes: s.cacheMinutes, mapping: s.mapping,
+      low: s.low, high: s.high, cacheMinutes: s.cacheMinutes, mapping: s.mapping, dimensions: s.dimensions,
       tempoToken: hint(sec.tempoToken), tbApiKey: hint(sec.tbApiKey),
     },
   };
@@ -437,13 +479,14 @@ admin.define('saveSettings', adminOnly(async ({ payload }) => {
   for (const [k, v] of Object.entries(payload.mapping || {})) {
     if (/^[\w:-]+$/.test(k) && /^\d+$/.test(String(v))) mapping[k] = String(v);
   }
+  const dimensions = payload.dimensions == null ? s.dimensions : normalizeDimensions(payload.dimensions);
   if (payload.tempoToken) await kvs.setSecret('tempoToken', String(payload.tempoToken).trim());
   if (payload.tbApiKey) {
     await kvs.setSecret('tbApiKey', String(payload.tbApiKey).trim());
     await kvs.delete('tbUsers');
   }
   // cacheVersion erhöhen: alle Nutzer-Caches werden damit ungültig
-  await kvs.set('settings', { low, high, cacheMinutes, mapping, cacheVersion: (s.cacheVersion || 1) + 1 });
+  await kvs.set('settings', { low, high, cacheMinutes, mapping, dimensions, cacheVersion: (s.cacheVersion || 1) + 1 });
   return { ok: true };
 }));
 
@@ -471,6 +514,27 @@ admin.define('listTbUsers', adminOnly(async () => {
     ok: true,
     users: users.filter((u) => !u.locked).map((u) => ({ id: u.id, name: `${u.lastName}, ${u.firstName}` }))
       .sort((a, b) => a.name.localeCompare(b.name)),
+  };
+}));
+
+// Systemfelder, nach denen eine Gruppierung sinnvoll ist (Freitext wie Zusammenfassung/Beschreibung nicht)
+const SYSTEM_GROUP_FIELDS = new Set(['status', 'priority', 'issuetype', 'labels', 'components', 'fixVersions', 'versions', 'assignee', 'reporter', 'resolution', 'parent']);
+const CUSTOM_GROUP_TYPES = new Set(['option', 'string', 'array', 'user', 'option-with-child', 'number', 'project', 'version']);
+
+/** Mögliche Quellen für Gruppierungs-Dimensionen: Jira-Felder und Tempo-Arbeitsattribute */
+admin.define('listDimensionSources', adminOnly(async () => {
+  const res = await api.asApp().requestJira(route`/rest/api/3/field`);
+  const fields = await jiraJson(res, 'Jira-Felder');
+  const sec = await getSecrets();
+  const attributes = sec.tempoToken
+    ? await withTimeout(fetchWorkAttributes(fetch, sec.tempoToken), 'Tempo').catch((e) => { console.warn('work-attributes', e.message); return []; })
+    : [];
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  return {
+    ok: true,
+    system: fields.filter((f) => !f.custom && SYSTEM_GROUP_FIELDS.has(f.id)).map((f) => ({ id: f.id, name: f.name })).sort(byName),
+    custom: fields.filter((f) => f.custom && f.schema && CUSTOM_GROUP_TYPES.has(f.schema.type)).map((f) => ({ id: f.id, name: f.name })).sort(byName),
+    attributes: attributes.filter((a) => a.key !== '_Account_').map((a) => ({ key: a.key, name: a.name })).sort(byName),
   };
 }));
 

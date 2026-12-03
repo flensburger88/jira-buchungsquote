@@ -13,7 +13,8 @@ erfasste Zeit aus [Timebutler](https://timebutler.de) gegenüber den in Jira geb
 [Tempo](https://www.tempo.io), mit Quote je Tag und Gesamtfaktor.
 
 - **Buchungsquote – Stunden**: Timebutler-Balken je Tag, davor die Jira-Buchungen gestapelt und
-  farbig je Projekt oder Ticket, rote Linie bei der unteren Schwelle (Standard 80 %).
+  farbig aufgeteilt nach Projekt, Ticket (Story) oder einer vom Admin freigegebenen Gruppierung
+  (Auswahl in der Gadget-Konfiguration), rote Linie bei der unteren Schwelle (Standard 80 %).
   - Tooltip je Abschnitt (Stunden, Ticket, einzelne Buchungen); dasselbe Ticket wird an allen Tagen hervorgehoben
   - Klick öffnet das Ticket in einem neuen Tab, Rechtsklick: Zeit anpassen, verschieben, weitere Zeit buchen
   - Verschieben per Klick auf den Ziel-Tag im Diagramm (mit Rückfrage)
@@ -22,6 +23,8 @@ erfasste Zeit aus [Timebutler](https://timebutler.de) gegenüber den in Jira geb
   bzw. über der oberen Schwelle (Standard 120 %) sind hervorgehoben.
 - Zeiträume: letzte 7 Tage, aktuelle Woche, aktueller Monat, flexibel 1–62 Tage; Wochenenden
   anzeigen / leere auslassen / immer auslassen.
+- Blättern: Pfeile links/rechts neben dem Diagramm (oder Tasten ← / →) verschieben den Zeitraum um seine
+  eigene Länge in die Vergangenheit (Woche → Vorwoche, Monat → ganzer Vormonat); „Heute“ springt zurück.
 - Abwesenheiten aus Timebutler und Feiertage aus Tempo werden **datensparsam** angezeigt
   (Urlaub, Frei, Feiertag; Krankheit und Unbekanntes nur als „Abwesend“; Dienstreise, Messe,
   Fortbildung als Arbeitszeit-Hinweis). Kommentare und Attest-Angaben werden nie gelesen.
@@ -59,6 +62,20 @@ forge install -e production --product jira --site <your-site>.atlassian.net
 Danach in Jira unter **Einstellungen → Apps → „Buchungsquote – Einstellungen“** den Tempo-Token und den
 Timebutler-API-Key eintragen und „Verbindung testen“ klicken. Die Gadgets „Buchungsquote – Stunden“ und
 „Buchungsquote – Quote“ lassen sich dann auf jedes Dashboard setzen.
+
+Unter **„Gruppierungen im Stunden-Gadget“** legt ein Admin fest, nach welchen Dimensionen Nutzer die
+Jira-Balken zusätzlich zu Projekt und Ticket aufteilen dürfen – je Dimension eine Bezeichnung und eine Quelle:
+
+| Quelle | Beispiel |
+|---|---|
+| beliebiges Jira-Feld (System- oder benutzerdefiniertes Feld) | Status, Priorität, Labels, Komponenten, eine Auswahlliste „Kunde“ |
+| Jira-Projektkategorie | Kunde je Projekt |
+| Tempo: abrechenbar / nicht abrechenbar | teilt eine Buchung nach abrechenbarer Zeit |
+| Tempo: Account bzw. Kunde des Accounts | |
+| Tempo-Arbeitsattribut | Kostenstelle, Leistungsart |
+
+Voreingestellt sind „Abrechenbarkeit“ (Tempo) und „Ticket-Status“. Buchungen ohne Wert erscheinen grau als
+„ohne …“. Wird eine Dimension entfernt, zeigen Gadgets, die sie nutzen, wieder nach Projekt.
 
 Die Zuordnung Jira-Nutzer → Timebutler-Nutzer läuft automatisch über die E-Mail-Adresse, sonst über den
 Anzeigenamen. Abweichungen lassen sich auf der Einstellungsseite manuell zuordnen.

@@ -3,7 +3,7 @@ import { invoke, view } from '@forge/bridge';
 const app = document.getElementById('app');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let state = { settings: null, tbUsers: [], mapping: {}, names: {} };
+let state = { settings: null, tbUsers: [], mapping: {}, names: {}, sources: { system: [], custom: [], attributes: [] }, dims: [] };
 
 function msg(text, kind = 'ok') {
   const el = document.getElementById('msg');
@@ -19,6 +19,59 @@ function mappingRows() {
     return `<tr><td>${esc(state.names[acc] || acc)}<div class="muted small">${esc(acc)}</div></td><td>${esc(tbu ? tbu.name : tb)}</td>
       <td><button type="button" data-del="${esc(acc)}">Entfernen</button></td></tr>`;
   }).join('');
+}
+
+// ---------- Gruppierungs-Dimensionen ----------
+
+const TEMPO_SOURCES = [
+  ['tempo:billable', 'Tempo: abrechenbar / nicht abrechenbar'],
+  ['tempo:customer', 'Tempo: Kunde des Accounts'],
+  ['tempo:account', 'Tempo: Account'],
+];
+
+/** Auswahlliste aller Quellen; unbekannte (gespeicherte) Quelle bleibt sichtbar */
+function sourceOptions(current) {
+  const opt = (v, label) => `<option value="${esc(v)}" ${v === current ? 'selected' : ''}>${esc(label)}</option>`;
+  const src = state.sources;
+  const groups = [
+    ['Tempo', TEMPO_SOURCES.map(([v, l]) => opt(v, l))],
+    ['Tempo-Arbeitsattribute', src.attributes.map((a) => opt(`tempo:attr:${a.key}`, a.name))],
+    ['Jira', [opt('project:category', 'Projektkategorie'), ...src.system.map((f) => opt(`jira:${f.id}`, f.name))]],
+    ['Jira-Felder (benutzerdefiniert)', src.custom.map((f) => opt(`jira:${f.id}`, `${f.name} (${f.id})`))],
+  ];
+  const known = groups.some(([, o]) => o.some((x) => x.includes(`value="${esc(current)}"`)));
+  let h = current && !known ? opt(current, current) : '';
+  if (!current) h += '<option value="" selected disabled>– Quelle wählen –</option>';
+  for (const [label, o] of groups) if (o.length) h += `<optgroup label="${esc(label)}">${o.join('')}</optgroup>`;
+  return h;
+}
+
+function dimRows() {
+  const fixed = '<tr class="muted"><td>Projekt</td><td>Jira-Projekt</td><td>immer</td></tr><tr class="muted"><td>Ticket (Story)</td><td>Jira-Ticket</td><td>immer</td></tr>';
+  return fixed + state.dims.map((d, i) => `<tr data-i="${i}">
+    <td><input class="dlabel" value="${esc(d.label)}" maxlength="40" placeholder="z. B. Kunde"></td>
+    <td><select class="dsource">${sourceOptions(d.source)}</select></td>
+    <td><button type="button" class="ddel">Entfernen</button></td></tr>`).join('');
+}
+
+function wireDims() {
+  const tb = document.getElementById('dimrows');
+  tb.innerHTML = dimRows();
+  tb.querySelectorAll('tr[data-i]').forEach((tr) => {
+    const d = state.dims[Number(tr.getAttribute('data-i'))];
+    tr.querySelector('.dlabel').addEventListener('input', (e) => { d.label = e.target.value; });
+    tr.querySelector('.dsource').addEventListener('change', (e) => {
+      d.source = e.target.value;
+      // Bezeichnung vorbelegen und mitziehen, solange keine eigene eingegeben wurde
+      if (!d.label || d.label === d.autoLabel) {
+        d.label = e.target.selectedOptions[0].textContent.replace(/^Tempo: /, '').replace(/ \(customfield_\d+\)$/, '');
+        d.autoLabel = d.label;
+        tr.querySelector('.dlabel').value = d.label;
+      }
+    });
+    tr.querySelector('.ddel').addEventListener('click', () => { state.dims.splice(state.dims.indexOf(d), 1); wireDims(); });
+  });
+  document.getElementById('adddim').disabled = state.dims.length >= 12;
 }
 
 function render() {
@@ -43,6 +96,12 @@ function render() {
       </div>
     </section>
     <section>
+      <h3>Gruppierungen im Stunden-Gadget</h3>
+      <p class="muted">Nach diesen Dimensionen können Nutzer die Jira-Balken in ihrem Gadget farbig aufteilen. Projekt und Ticket gibt es immer; weitere kommen aus einem beliebigen Jira-Feld, der Projektkategorie oder aus Tempo. Buchungen ohne Wert erscheinen grau als „ohne …“.</p>
+      <table class="dims"><thead><tr><th>Bezeichnung</th><th>Quelle</th><th></th></tr></thead><tbody id="dimrows"></tbody></table>
+      <div class="buttons"><button type="button" id="adddim">Dimension hinzufügen</button></div>
+    </section>
+    <section>
       <h3>Manuelle Nutzerzuordnung (optional)</h3>
       <p class="muted">Nur nötig, wenn E-Mail-Adresse und Name in Jira und Timebutler nicht übereinstimmen.</p>
       <table><thead><tr><th>Jira-Nutzer</th><th>Timebutler-Nutzer</th><th></th></tr></thead><tbody id="maprows">${mappingRows()}</tbody></table>
@@ -60,6 +119,8 @@ function render() {
   </form>`;
 
   document.getElementById('f').addEventListener('submit', save);
+  wireDims();
+  document.getElementById('adddim').addEventListener('click', () => { state.dims.push({ id: '', label: '', source: '' }); wireDims(); });
   document.getElementById('test').addEventListener('click', test);
   document.getElementById('maprows').addEventListener('click', (e) => {
     const acc = e.target.getAttribute('data-del');
@@ -91,7 +152,10 @@ async function save(e) {
   const payload = {
     tempoToken: f.get('tempoToken'), tbApiKey: f.get('tbApiKey'),
     low: f.get('low'), high: f.get('high'), cacheMinutes: f.get('cacheMinutes'), mapping: state.mapping,
+    dimensions: state.dims.map((d) => ({ id: d.id, label: d.label.trim(), source: d.source })),
   };
+  const bad = payload.dimensions.find((d) => !d.label || !d.source);
+  if (bad) return msg('Jede Gruppierung braucht eine Bezeichnung und eine Quelle.', 'error');
   const r = await invoke('saveSettings', payload);
   if (!r.ok) return msg(r.error, 'error');
   await init('Gespeichert. Alle Nutzer-Caches wurden verworfen.');
@@ -109,8 +173,10 @@ async function init(message) {
   if (!r.ok) { app.innerHTML = `<div class="error">${esc(r.error)}</div>`; return; }
   state.settings = r.settings;
   state.mapping = { ...(r.settings.mapping || {}) };
-  const u = await invoke('listTbUsers');
+  state.dims = (r.settings.dimensions || []).map((d) => ({ ...d }));
+  const [u, src] = await Promise.all([invoke('listTbUsers'), invoke('listDimensionSources').catch(() => ({ ok: false }))]);
   state.tbUsers = u.ok ? u.users : [];
+  if (src.ok) state.sources = { system: src.system, custom: src.custom, attributes: src.attributes };
   render();
   if (message) msg(message, 'ok');
 }

@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test \"test/**/*.test.*js\"",
-    "preview": "node dev/make-fixtures.js && esbuild ui/gadget.js --bundle --alias:@forge/bridge=./dev/bridge-mock.js --outfile=dev/gadget.bundle.js"
+    "preview": "node dev/make-fixtures.js && esbuild ui/gadget.js --bundle --alias:@forge/bridge=./dev/bridge-mock.js --outfile=dev/gadget.bundle.js && esbuild ui/admin.js --bundle --alias:@forge/bridge=./dev/bridge-mock.js --outfile=dev/admin.bundle.js"
   },
   "dependencies": {
     "@forge/api": "^8.5.1",
